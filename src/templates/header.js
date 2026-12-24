@@ -3,7 +3,7 @@ import { icons } from './icons.js';
 
 function languageLinks({ language, root, versions }) {
   return versions.filter(function ({ code }) { return code !== language.code; }).map(function ({ code, name, folder }) {
-    return `<a href="${root + folder}" hreflang="${code}" lang="${code}" aria-label="${name}" title="${name}">${code.toUpperCase()}</a>`;
+    return `<a href="${root + folder}" hreflang="${code}" lang="${code}" title="${attribute(name)}">${code.toUpperCase()}</a>`;
   });
 }
 

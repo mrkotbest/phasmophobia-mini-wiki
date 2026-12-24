@@ -25,7 +25,7 @@ function sortByName(entries, code) {
 /* What the scripts need besides the page itself */
 function scriptData({ texts }) {
   const { page, messages } = texts;
-  const ordinary = { ...ordinarySpeed, text: messages.ordinarySpeed };
+  const ordinary = { ...ordinarySpeed, text: page.ghosts.ordinarySpeed };
 
   return {
     messages: { ...messages, evidence: page.ghosts.evidence, threshold: page.ghosts.threshold },

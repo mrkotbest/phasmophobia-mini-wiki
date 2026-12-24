@@ -42,7 +42,7 @@ export const ghosts = {
     name: 'The Twins',
     hunt: '50%',
     huntDetails: 'at 50%',
-    speed: '1.5 or 1.9 m/s, up to 2.5 or 3.1 in a chase',
+    speed: '1.5 or 1.9 m/s, up to 2.6 or 3 in a chase',
     traits: [
       'They interact both nearby and far away, sometimes almost at the same time.',
       'A hunt is either slow (1.5 m/s, from where the ghost stands) or fast (1.9 m/s, after teleporting to its last distant interaction).'
@@ -117,7 +117,7 @@ export const ghosts = {
     speed: '3 to 0.4 m/s, depending on touched objects; doesn’t speed up',
     traits: [
       'Starts at 3 m/s and loses 0.1 m/s for every new object players touch (down to 0.4 m/s).',
-      'Props, light switches, taps and the breaker all count. Doors, equipment and cursed possessions don’t.',
+      'Props, light switches, taps and the fuse box all count. Doors, equipment and cursed possessions don’t.',
       'The count resets after a hunt or a burned crucifix.',
       'Doesn’t speed up in a chase.'
     ],
@@ -162,20 +162,20 @@ export const ghosts = {
     name: 'Jinn',
     hunt: '50%',
     huntDetails: 'at 50%',
-    speed: '1.7 m/s; 2.5 if it sees a player beyond 3 m with the breaker on',
+    speed: '1.7 m/s; 2.5 if it sees a player beyond 3 m with the fuse box on',
     traits: [
-      'With the breaker on, it runs at 2.5 m/s when it sees a player more than 3 m away.',
-      'With the breaker on, it can drain 25% sanity from a nearby player at once.',
-      'Never turns the breaker off itself (but can trip it by turning on too many lights).'
+      'With the fuse box on, it runs at 2.5 m/s when it sees a player more than 3 m away.',
+      'With the fuse box on, it can drain 25% sanity from a nearby player at once.',
+      'Never turns the fuse box off itself (but can trip it by turning on too many lights).'
     ],
     signs: [
       'It saw you from afar and dashed at once, then slowed down when close.',
-      'EMF at the breaker even though it was never turned off.',
+      'EMF at the fuse box even though it was never turned off.',
       'Sanity dropped by 25% at once.'
     ],
     notes: {
       confuse: 'a <a href="#revenant">Revenant</a> crawls when it has no target, while a Jinn walks at normal speed.',
-      survive: 'turn the breaker off and it loses its abilities.'
+      survive: 'turn the fuse box off and it loses its abilities.'
     }
   },
   spirit: {
@@ -459,16 +459,16 @@ export const ghosts = {
     traits: [
       'The colder the room, the faster it is: from 1.4 m/s (15 °C or more) to 2.7 m/s (0 °C or less).',
       'Doesn’t speed up in a chase.',
-      'Can’t turn the breaker on, and turns it off twice as often as others.'
+      'Can’t turn the fuse box on, and turns it off twice as often as others.'
     ],
     signs: [
-      'With the breaker off, you can see freezing breath at its head during a hunt.',
+      'With the fuse box off, you can see freezing breath at its head during a hunt.',
       'Its footsteps change pace sharply between warm and cold rooms.',
-      'If the ghost turned the breaker on, it’s not a Hantu.'
+      'If the ghost turned the fuse box on, it’s not a Hantu.'
     ],
     notes: {
       confuse: '<a href="#the-mimic">The Mimic</a> shows the same evidence. Check the spirit box: if it responds, it’s The Mimic.',
-      survive: 'keep the breaker on and leave the cold room when a hunt starts.'
+      survive: 'keep the fuse box on and leave the cold room when a hunt starts.'
     }
   },
   yurei: {

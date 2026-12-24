@@ -1,7 +1,7 @@
 /* Dossier: pages through the list it was opened from */
 
 import { messages } from './data.js';
-import { byId, all } from './dom.js';
+import { byId, all, hasModifier } from './dom.js';
 import { fill } from './text.js';
 
 export function createDossier(catalog, sounds) {
@@ -91,7 +91,7 @@ export function createDossier(catalog, sounds) {
   dialog.addEventListener('wheel', turnByWheel, { passive: true });
   /* On the document: a disabled arrow button drops the focus out of the dialog */
   document.addEventListener('keydown', function (event) {
-    if (!dialog.open)
+    if (!dialog.open || event.shiftKey || hasModifier(event))
       return;
 
     if (event.key === 'ArrowLeft')

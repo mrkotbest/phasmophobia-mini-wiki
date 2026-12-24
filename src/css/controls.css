@@ -4,8 +4,8 @@
 .plain, .main { padding: 0 12px; background: none; white-space: nowrap; }
 .main { border-color: var(--glow); background: var(--glow); color: var(--glow-ink); font-weight: 700; }
 .plain:disabled, select:disabled { border-color: var(--line); color: var(--chalk-dim); opacity: 1; }
-.search, select { background: var(--desk-2); color: var(--chalk); }
-.search { -webkit-appearance: textfield; appearance: textfield; width: 200px; margin-left: auto; padding: 0 10px; }
+.search, select { color: var(--chalk); }
+.search { background: var(--desk-2); -webkit-appearance: textfield; appearance: textfield; width: 200px; margin-left: auto; padding: 0 10px; }
 /* iPhone zooms the page into a field with a smaller font */
 @media (pointer: coarse) { .search, select { font-size: 16px; } }
 .search::placeholder { color: var(--chalk-dim); opacity: 1; }

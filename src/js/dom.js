@@ -20,6 +20,10 @@ export function put(element, text) {
     element.textContent = text;
 }
 
+export function hasModifier(event) {
+  return event.ctrlKey || event.altKey || event.metaKey;
+}
+
 export function press(buttons, pressed) {
   for (const button of buttons) {
     button.setAttribute('aria-pressed', button === pressed);

@@ -49,6 +49,19 @@ export function createSounds(catalog) {
   }
 
   audio.addEventListener('ended', stop);
+  /* A media key or unplugged headphones pause the sound past the button */
+  audio.addEventListener('pause', function () {
+    if (audio.paused)
+      stop();
+  });
+  /* A failure before the start is caught where the sound is started */
+  audio.addEventListener('error', function () {
+    if (!playing || audio.readyState === HTMLMediaElement.HAVE_NOTHING)
+      return;
+
+    reportFailure(playing, audio.error);
+    stop();
+  });
   for (const { card } of catalog.cards.values()) {
     for (const button of all('.play', card)) {
       button.addEventListener('click', function () { toggle(button); });

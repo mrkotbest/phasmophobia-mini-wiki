@@ -6,6 +6,9 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   const difficulty = byId('difficulty');
   const pace = byId('pace');
   const kinds = all('#kind button');
+  const tapsNeeded = 4;
+  /* The slowest ghost of a custom game takes almost five seconds for a step */
+  const longestPause = 5500;
   const cells = new Map(catalog.ghosts.map(function (ghost) { return [ghost, makeCell(ghost)]; }));
   let kind = 'base';
   let taps = [];
@@ -43,7 +46,7 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   }
 
   function readTempo() {
-    return taps.length < 4 ? 0 : 60000 * (taps.length - 1) / (taps.at(-1) - taps[0]);
+    return taps.length < tapsNeeded ? 0 : 60000 * (taps.length - 1) / (taps.at(-1) - taps[0]);
   }
 
   function chooseTitle(speed, found) {
@@ -64,7 +67,7 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
     if (tempo)
       return fill(messages.tempo, { tempo: Math.round(tempo) });
 
-    return taps.length ? fill(messages.tapsLeft, { count: 4 - taps.length }) : messages.tapEveryStep;
+    return taps.length ? fill(messages.tapsLeft, { count: tapsNeeded - taps.length }) : messages.tapEveryStep;
   }
 
   function refresh() {
@@ -89,7 +92,7 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
 
   function tap() {
     const now = performance.now();
-    if (now - taps.at(-1) > 3000)
+    if (now - taps.at(-1) > longestPause)
       taps = [];
     taps = [...taps, now].slice(-9);
     refresh();

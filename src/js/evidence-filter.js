@@ -41,7 +41,7 @@ export function createEvidenceFilter(catalog, memory) {
 
   const saved = memory.load('evidence') ?? {};
   for (const mark of marks) {
-    if (saved[mark.dataset.e] in nextState)
+    if (Object.hasOwn(nextState, saved[mark.dataset.e]))
       mark.dataset.state = saved[mark.dataset.e];
     mark.addEventListener('click', function () {
       mark.dataset.state = nextState[mark.dataset.state];

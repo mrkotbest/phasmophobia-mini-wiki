@@ -1,7 +1,7 @@
 /* Search: matches in names first, then in texts */
 
 import { messages } from './data.js';
-import { byId, make } from './dom.js';
+import { byId, hasModifier, make } from './dom.js';
 import { plain } from './text.js';
 
 export function createSearch(catalog, pages, dossier) {
@@ -87,7 +87,7 @@ export function createSearch(catalog, pages, dossier) {
   });
   document.addEventListener('keydown', function (event) {
     const isSlash = event.key === '/' || event.code === 'Slash';
-    if (!isSlash || event.ctrlKey || event.altKey || event.metaKey || dossier.isOpen || document.activeElement === input)
+    if (!isSlash || hasModifier(event) || dossier.isOpen || document.activeElement === input)
       return;
 
     event.preventDefault();

@@ -1,5 +1,7 @@
 #p-home { padding: 9vh 0; text-align: center; color: var(--chalk-dim); font-size: 18px; }
 #p-home p { margin: 0; }
+#mascot { width: 180px; height: 180px; padding: 0; border: 0; border-radius: 50%; background: none; -webkit-tap-highlight-color: transparent; }
+#mascot svg { display: block; overflow: visible; }
 #p-home .title { margin: 12px 0 4px; font: 600 clamp(36px, 9vw, 64px)/1.1 var(--head); text-transform: uppercase; letter-spacing: .04em; color: var(--chalk); }
 #p-home .authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 20px; font-size: var(--small); }
 @media (hover: hover) { .authors a:hover { color: var(--chalk); } }

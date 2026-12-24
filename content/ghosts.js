@@ -47,7 +47,7 @@ export const ghosts = [
     evidence: ['emf', 'freezing', 'radio'],
     sanity: [50],
     photo: 'f/f8/The_Twins_Discovered.jpg?cb=20231115114546',
-    speed: { base: [[1.5, 1.5], [1.9, 1.9]], chase: [[1.5, 3.14]] }
+    speed: { base: [[1.5, 1.5], [1.9, 1.9]], chase: [[1.5, 3.01]] }
   },
   {
     id: 'gallu',

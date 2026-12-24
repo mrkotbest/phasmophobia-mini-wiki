@@ -46,6 +46,7 @@ export function createTimers(pages, memory) {
     timer.chip.hidden = !isRunning(timer);
     if (timers.some(isRunning)) {
       ticking ||= setInterval(tick, 200);
+
       return;
     }
 
@@ -83,8 +84,8 @@ export function createTimers(pages, memory) {
     setRunning(timer, Date.now());
     update(timer);
 
-    /* A delay already running is never extended */
-    if (timer.startsFirst && !isRunning(timers[0]))
+    /* While nobody can hunt, a second incense does not extend the delay */
+    if (timer.startsFirst && timers[0].stage !== 0)
       start(timers[0]);
   }
 

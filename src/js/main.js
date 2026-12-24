@@ -1,4 +1,4 @@
-import { byId } from './dom.js';
+import { byId, hasModifier } from './dom.js';
 import { createMemory } from './memory.js';
 import { createCatalog } from './catalog.js';
 import { createPages } from './pages.js';
@@ -10,6 +10,7 @@ import { createGhostViews } from './ghost-views.js';
 import { createTimers } from './timers.js';
 import { createSpeedMeter } from './speed-meter.js';
 import { createFlashlight } from './flashlight.js';
+import { createMascot } from './mascot.js';
 
 const memory = createMemory();
 const catalog = createCatalog();
@@ -22,12 +23,14 @@ const speedMeter = createSpeedMeter(catalog, evidenceFilter, dossier, memory);
 createSearch(catalog, pages, dossier);
 createGhostViews(catalog, evidenceFilter);
 createFlashlight(dossier);
+createMascot();
 
 document.addEventListener('keydown', function (event) {
-  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.target.matches('input[type=search], select'))
+  if (event.repeat || hasModifier(event) || event.target.matches('input[type=search]'))
     return;
 
-  if (event.code.startsWith('Digit'))
+  /* A focused list picks its options by digits */
+  if (event.code.startsWith('Digit') && !event.target.matches('select'))
     timers.startByNumber(Number(event.code.slice(5)));
   if (event.code === 'KeyT' && pages.shown === byId('p-hunt') && !dossier.isOpen)
     speedMeter.tap();

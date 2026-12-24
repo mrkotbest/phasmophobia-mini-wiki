@@ -1,22 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <defs>
-    <radialGradient id="glow">
+    <radialGradient id="icon-glow">
       <stop offset="0" stop-color="#3f7a64"/>
       <stop offset=".5" stop-color="#2f5a4c" stop-opacity=".75"/>
       <stop offset=".8" stop-color="#2f5a4c" stop-opacity=".2"/>
       <stop offset="1" stop-color="#2f5a4c" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="ghost" x2="0" y2="1">
+    <linearGradient id="icon-ghost" x2="0" y2="1">
       <stop offset="0" stop-color="#e6ffec"/>
       <stop offset=".5" stop-color="#9df5b4"/>
       <stop offset="1" stop-color="#4fb580"/>
     </linearGradient>
   </defs>
-  <circle cx="128" cy="128" r="128" fill="url(#glow)"/>
-  <path fill="url(#ghost)" d="M56 208v-92a72 72 0 0 1 144 0v92c0 22-28.8 22-28.8 0c0-22-28.8-22-28.8 0c0 22-28.8 22-28.8 0c0-22-28.8-22-28.8 0c0 22-28.8 22-28.8 0z"/>
-  <g fill="#0f1a1a">
-    <ellipse cx="101" cy="116" rx="15" ry="21" transform="rotate(12 101 116)"/>
-    <ellipse cx="155" cy="116" rx="15" ry="21" transform="rotate(-12 155 116)"/>
-    <ellipse cx="128" cy="164" rx="11" ry="16"/>
+  <circle cx="128" cy="128" r="128" fill="url(#icon-glow)"/>
+  <g class="figure">
+    <path class="body" fill="url(#icon-ghost)" d="M56 208v-92a72 72 0 0 1 144 0v92c0 22-28.8 22-28.8 0c0-22-28.8-22-28.8 0c0 22-28.8 22-28.8 0c0-22-28.8-22-28.8 0c0 22-28.8 22-28.8 0z"/>
+    <g class="face" fill="#0f1a1a">
+      <g transform="rotate(12 101 116)"><ellipse class="eye" cx="101" cy="116" rx="15" ry="21"/></g>
+      <g transform="rotate(-12 155 116)"><ellipse class="eye" cx="155" cy="116" rx="15" ry="21"/></g>
+      <ellipse class="mouth" cx="128" cy="164" rx="11" ry="16"/>
+    </g>
   </g>
 </svg>

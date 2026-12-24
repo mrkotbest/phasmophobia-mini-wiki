@@ -1,6 +1,10 @@
-/* The sections with nothing but texts: home, basics, search results */
+/* The smaller sections: the notice without scripts, home, basics, search results */
 
+import { readFileSync } from 'node:fs';
 import { attribute, join, link } from './html.js';
+
+/* Inside the page the scripts can move its parts */
+const ghost = readFileSync(new URL('../assets/icon.svg', import.meta.url), 'utf8');
 
 /* A file preview shows the page without scripts: links stand in for the tabs there */
 export function withoutScripts({ page }) {
@@ -14,10 +18,10 @@ export function withoutScripts({ page }) {
   ]);
 }
 
-export function homeSection({ page, root, site }) {
+export function homeSection({ page, site }) {
   return join([
     `<section id="p-home" aria-label="${attribute(page.home)}">`,
-    `<img src="${root}assets/icon.svg" alt="" width="180" height="180">`,
+    `<button id="mascot" aria-label="${attribute(page.touchGhost)}">${ghost}</button>`,
     '<p class="title">Phasmophobia</p>',
     `<p>${page.subtitle}</p>`,
     '<p class="authors">',

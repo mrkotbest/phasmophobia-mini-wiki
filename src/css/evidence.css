@@ -1,4 +1,4 @@
-.ev { --c: var(--chalk); color: var(--c); font-weight: 700; }
+.ev { color: var(--c); font-weight: 700; }
 [data-e=emf] { --c: #ff8a9c; } [data-e=dots] { --c: #8be86f; } [data-e=uv] { --c: #c9a0ff; }
 [data-e=freezing] { --c: #7cc8ff; } [data-e=orb] { --c: #ffe07a; } [data-e=writing] { --c: #ead9b0; } [data-e=radio] { --c: #ffab4f; }
 .filters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) auto; gap: 8px; margin: 0 0 16px; }

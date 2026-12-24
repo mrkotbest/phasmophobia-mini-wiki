@@ -56,7 +56,7 @@ export function huntSection({ page }) {
     '<section id="p-hunt" role="tabpanel" aria-labelledby="t-hunt" hidden>',
     '<div class="tools">',
     `<h2>${page.hunt.timers}</h2>`,
-    `<label><input type="checkbox" id="beep" checked autocomplete="off"> ${page.hunt.beep}</label>`,
+    `<label><input type="checkbox" id="beep" checked> ${page.hunt.beep}</label>`,
     '</div>',
     '<div class="timers">',
     timers.map(function (facts) { return timer(facts, page); }),

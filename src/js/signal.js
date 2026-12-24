@@ -9,7 +9,7 @@ export function createSignal(memory) {
   enabled.checked = memory.load('beep') ?? true;
   enabled.addEventListener('change', function () { memory.save('beep', enabled.checked); });
 
-  /* Phones allow sound only from a tap, so this is called from the start button; a timer runs without sound too */
+  /* Phones allow sound only from a tap, so it is woken by the press itself; a timer runs without sound too */
   function wake() {
     if (!enabled.checked || !window.AudioContext)
       return;

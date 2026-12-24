@@ -14,7 +14,7 @@ export function createGhostViews(catalog, evidenceFilter) {
     const pair = [catalog.cards.get(left.value), catalog.cards.get(right.value)];
     pair.forEach(function (ghost, i) {
       const cell = make('div', 'cell');
-      cell.append(make('h4', '', title), ...build(ghost, pair[1 - i]));
+      cell.append(make('h3', '', title), ...build(ghost, pair[1 - i]));
       box.append(cell);
     });
   }

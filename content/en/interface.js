@@ -8,6 +8,7 @@ export const page = {
   sourceDate: 'December 2026',
   withoutScripts: 'This is a preview: tabs, search and timers do not work here. Open the mini-wiki in a browser.',
   home: 'Home',
+  touchGhost: 'Poke the ghost',
   toHome: 'Go to the home page',
   sections: 'Sections',
   language: 'Language',
@@ -21,7 +22,7 @@ export const page = {
     rules: [
       { title: 'Hunt threshold', text: 'The average team sanity at which the ghost can start hunting. Usually 50%.' },
       { title: 'Hunt speed', text: '1.7 m/s. The ghost gradually speeds up while it can see a player.' },
-      { title: 'What attracts it', text: 'During a hunt it hears voices and senses active electronics in your hands within 7.5 m.' },
+      { title: 'What attracts it', text: 'During a hunt it hears voices within 9 m and senses active electronics in your hands within 7.5 m.' },
       { title: 'Interference', text: 'Electronics flicker within 10 m of the ghost, and its footsteps are heard within 20 m.' },
       { title: 'Time between hunts', text: 'At least 25 seconds.' },
       { title: 'Evidence', text: 'Three per ghost. Nightmare shows two, Insanity shows one.' }
@@ -41,6 +42,7 @@ export const page = {
     ghost: 'Ghost',
     threshold: 'Hunt threshold',
     compareHint: 'Shared details are dimmed, differences stand out.',
+    ordinarySpeed: '1.7 m/s, up to 2.8 in a chase',
     first: 'First ghost',
     second: 'Second ghost',
     key: '★ — always available, even when the game gives only one or two pieces of evidence.'
@@ -136,7 +138,6 @@ export const messages = {
   noneFits: 'No ghost matches, check your marks',
   comparison: 'Comparison',
   huntSpeed: 'Hunt speed',
-  ordinarySpeed: '1.7 m/s, up to 2.8 in a chase',
   mentionedIn: 'Mention',
   soundUnsupported: 'Sound unavailable: you are offline or the browser does not support this format.',
   soundFailed: 'The sound could not be played.',

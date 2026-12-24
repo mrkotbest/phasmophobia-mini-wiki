@@ -473,10 +473,10 @@ export const items = {
       head: ['Wish', 'What it gives', 'Price'],
       rows: [
         ['To see the ghost', 'the ghost appears', 'a hunt in 5 s and your vision darkens'],
-        ['Activity', 'twice the activity for 2 min', 'the breaker is broken for good, the exit is locked for 2 min'],
+        ['Activity', 'twice the activity for 2 min', 'the fuse box is broken for good, the exit is locked for 2 min'],
         ['To trap the ghost', 'locked in its room for a minute', 'the doors of your room lock too, then a hunt'],
         ['Sanity', 'everyone’s sanity becomes 50%', 'sanity drains 1.5 times faster, the ghost changes its room'],
-        ['To be safe', 'opens the nearest hiding spot', 'the light breaks, the ghost hears you from any distance'],
+        ['To be safe', 'opens the nearest hiding spot', 'the lights shatter, the ghost hears you from any distance'],
         ['To leave', 'opens the exit even during a hunt', 'you’re slow and can barely see for 5 s'],
         ['To revive a friend', 'brings a dead player back', '50% chance that you die instead'],
         ['Knowledge', 'removes one wrong piece of evidence from the journal', 'a hunt nearby, poor sight and hearing until the end'],
