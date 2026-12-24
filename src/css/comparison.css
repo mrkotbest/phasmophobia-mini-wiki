@@ -1,0 +1,12 @@
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.versus > * { min-width: 0; border-top: 1px solid var(--line); padding: 12px 0; }
+.versus > .head { border: 0; padding-top: 0; }
+.versus select { width: 100%; font-size: 16px; font-weight: 700; }
+.versus h4 { margin: 0 0 4px; font: var(--small)/1.4 var(--body); color: var(--chalk-dim); }
+.versus ul { margin: 0; padding-left: 18px; }
+.versus li { margin: 0 0 4px; }
+.versus p { margin: 0; }
+.versus .same { color: var(--chalk-dim); }
+.versus .ev { margin-right: 14px; white-space: nowrap; }
+.versus .ev.same { --c: var(--chalk-dim); font-weight: 400; }
+.versus .differs { color: var(--glow); }

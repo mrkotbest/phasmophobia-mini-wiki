@@ -1,0 +1,53 @@
+/* Narrow screens */
+
+@media (max-width: 920px) {
+  .top { top: -48px; }
+  .top .wrap { flex-wrap: wrap; gap: 0 14px; }
+  .brand button { min-height: 48px; }
+  .search { width: 0; flex: 1; }
+  #darken { margin: 0 -8px; }
+  .languages { margin: 0 -8px 0 -6px; }
+  .tabs { order: 3; width: 100%; justify-content: space-between; }
+  .tabs button { min-height: 44px; padding: 0 4px; }
+  .journal thead th { top: 44px; }
+  .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .tools h2 { width: 100%; }
+  .timers, .meter-box, .file, .cols, .rules { grid-template-columns: minmax(0, 1fr); }
+  .timer p { min-height: 0; }
+  .pace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { padding: 18px 18px 20px; }
+  .file { gap: 18px; }
+  .photo { width: 160px; }
+  .bar { gap: 4px; }
+  .card .tarot { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tarot li { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 14px; align-items: start; }
+  .tarot img { grid-row: 1 / 3; margin: 0; }
+  .versus { gap: 0 16px; }
+  .versus ul { padding-left: 15px; }
+  .journal thead { display: none; }
+  .journal, .journal tbody { display: block; }
+  .journal tbody tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .journal td, .journal tbody th { padding: 0; border: 0; }
+  .journal tbody th { width: 104px; }
+  .journal td:empty, .journal td:last-child { display: none; }
+  #mentioned-table td:last-child { display: block; width: 100%; }
+}
+@media (max-width: 480px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .views { width: 100%; }
+  .views button { flex: 1; }
+  #place { display: none; }
+  #label { padding: 4px 10px 2px; font-size: 13px; }
+  #strip button { padding: 0 8px; }
+}
+@media (max-width: 385px) {
+  .wrap { padding: 0 12px; }
+  .top .wrap { column-gap: 10px; }
+  .brand button { gap: 1px; }
+  #logo { width: 30px; height: 30px; }
+  .tabs button { font-size: 13px; padding: 0 1px; }
+  .pace { gap: 0 20px; }
+  .card h3 { font-size: 26px; }
+}

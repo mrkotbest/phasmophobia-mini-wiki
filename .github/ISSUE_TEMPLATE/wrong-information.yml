@@ -1,0 +1,22 @@
+name: Wrong or outdated information
+description: A fact about a ghost, an item or a timer does not match the game
+labels: [content]
+body:
+  - type: input
+    id: subject
+    attributes:
+      label: Ghost, item or timer
+      placeholder: Demon
+    validations:
+      required: true
+  - type: textarea
+    id: fact
+    attributes:
+      label: What is wrong, and what is right?
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A link to the wiki, patch notes or a video

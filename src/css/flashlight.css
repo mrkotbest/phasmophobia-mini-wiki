@@ -1,0 +1,8 @@
+#darken { margin-left: -18px; }
+#darken svg { width: 20px; height: 20px; stroke-width: 1.2; }
+#darken[aria-pressed=true] { color: var(--glow); }
+/* Not fully black, so that the way back to the light stays visible */
+#darkness {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  background: radial-gradient(circle clamp(130px, 17vw, 230px) at var(--x) var(--y), transparent 35%, #0509098c 70%, #050909f7 100%);
+}

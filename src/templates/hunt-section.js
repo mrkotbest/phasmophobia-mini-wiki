@@ -1,0 +1,77 @@
+import { difficulties, timers } from '../../content/hunt.js';
+import { clock } from '../js/clock.js';
+import { attribute, join } from './html.js';
+
+const paces = [50, 75, 100, 125, 150];
+
+function timer({ id, stages }, page) {
+  const texts = page.timers[id];
+
+  return join([
+    `<div class="timer" data-timer="${id}">`,
+    `<h3>${texts.title}</h3>`,
+    `<output role="timer">${clock(0)}</output>`,
+    `<p>${texts.note}</p>`,
+    '<ol class="stages">',
+    stages.map(function (second, i) { return `<li><span>${clock(second)}</span><span>${texts.stages[i]}</span></li>`; }),
+    '</ol>',
+    '<div class="buttons">',
+    `<button class="main start">${page.hunt.start}</button>`,
+    `<button class="plain stop" disabled>${page.hunt.stop}</button>`,
+    '</div>',
+    '</div>'
+  ]);
+}
+
+function difficultyOption({ id, pace }, page) {
+  const speed = pace ? ` data-pace="${pace}"` : '';
+
+  return `<option value="${id}"${speed}${id === 'intermediate' ? ' selected' : ''}>${page.hunt.difficulties[id]}</option>`;
+}
+
+function speedTools(page) {
+  return join([
+    '<div class="tools">',
+    `<h2>${page.hunt.speed}</h2>`,
+    `<label>${page.hunt.difficulty}`,
+    '<select id="difficulty" autocomplete="off">',
+    difficulties.map(function (difficulty) { return difficultyOption(difficulty, page); }),
+    '</select>',
+    '</label>',
+    `<label>${page.hunt.pace}`,
+    '<select id="pace" disabled autocomplete="off">',
+    paces.map(function (pace) { return `<option value="${pace}"${pace === 100 ? ' selected' : ''}>${pace}%</option>`; }),
+    '</select>',
+    '</label>',
+    `<div class="seg" role="group" aria-label="${attribute(page.hunt.sight)}" id="kind">`,
+    `<button data-kind="base" aria-pressed="true">${page.hunt.unseen}</button>`,
+    `<button data-kind="chase" aria-pressed="false">${page.hunt.chase}</button>`,
+    '</div>',
+    '</div>'
+  ]);
+}
+
+export function huntSection({ page }) {
+  return join([
+    '<section id="p-hunt" role="tabpanel" aria-labelledby="t-hunt" hidden>',
+    '<div class="tools">',
+    `<h2>${page.hunt.timers}</h2>`,
+    `<label><input type="checkbox" id="beep" checked autocomplete="off"> ${page.hunt.beep}</label>`,
+    '</div>',
+    '<div class="timers">',
+    timers.map(function (facts) { return timer(facts, page); }),
+    '</div>',
+    speedTools(page),
+    '<div class="meter-box">',
+    '<div class="pad">',
+    `<button id="tap" title="${attribute(page.hunt.tapHint)}"><b id="speed"></b><span id="tempo"></span></button>`,
+    `<button class="plain" id="tap-reset" disabled>${page.hunt.restart}</button>`,
+    '</div>',
+    '<div>',
+    '<p id="speed-title" aria-live="polite"></p>',
+    '<div class="pace" id="speed-ghosts"></div>',
+    '</div>',
+    '</div>',
+    '</section>'
+  ]);
+}

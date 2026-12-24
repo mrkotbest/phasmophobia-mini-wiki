@@ -1,0 +1,28 @@
+/* Hunt: timers and speed */
+
+.timers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.timer { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto; gap: 4px 12px; padding: 14px 16px 16px; background: var(--desk-2); border-radius: var(--radius); }
+.timer > * { grid-column: 1 / -1; }
+.timer h3, .timer output { grid-column: auto; margin: 0; font: 600 17px/28px var(--head); }
+.timer output { font-size: 26px; font-variant-numeric: tabular-nums; }
+.timer p { min-height: 2.8em; margin: 0; font-size: var(--small); line-height: 1.4; color: var(--chalk-dim); }
+.timer .buttons { display: flex; gap: 8px; margin-top: 10px; }
+.stages { margin: 6px 0 0; padding: 0; list-style: none; font-size: var(--small); }
+.stages li { display: grid; grid-template-columns: 36px minmax(0, 1fr); margin: 0 -8px; padding: 3px 8px; border-radius: 3px; font-variant-numeric: tabular-nums; }
+.stages li[aria-current] { background: var(--glow); color: var(--glow-ink); }
+.meter-box { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; }
+.pad { display: flex; flex-direction: column; gap: 8px; }
+#tap { flex: 1; min-height: 130px; padding: 12px; background: var(--desk-2); border: 1px solid var(--glow); border-radius: var(--radius); font-size: var(--small); color: var(--chalk-dim); -webkit-user-select: none; user-select: none; }
+#tap:active { background: var(--line); }
+#tap b { display: block; margin-bottom: 4px; font: 600 32px/1.2 var(--head); color: var(--chalk); font-variant-numeric: tabular-nums; }
+#speed-title { margin: 0 0 8px; min-height: 21px; font-size: var(--small); line-height: 1.5; }
+.pace { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+.pace button { display: flex; justify-content: space-between; gap: 8px; min-height: 28px; margin: 0 -8px; padding: 3px 8px; background: none; border: 0; border-radius: 3px; text-align: left; font-size: var(--small); line-height: 22px; }
+.pace span { flex: none; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+.pace .miss { color: var(--chalk-dim); opacity: .6; }
+.pace .hit span { color: var(--glow); }
+@media (hover: hover) { .pace button:hover { background: var(--desk-2); opacity: 1; } }
+#strip { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100vw - 20px); }
+/* The timers themselves are on screen there */
+body:has(#p-hunt:not([hidden])) #strip { display: none; }
+#strip button { box-shadow: 0 4px 14px #000a; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,9 @@
+/* A file preview on a phone runs no scripts: the mini-wiki becomes one long page there */
+
+main > section[hidden] { display: block !important; }
+.tabs, .search, #darken, .tools, #evidence, #key, #p-home, #view-table, #view-compare, #p-search, #p-hunt { display: none !important; }
+section { margin-bottom: 48px; }
+.contents { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 32px; }
+.card { margin: 16px 0; border-radius: var(--radius); }
+.sound { display: none; }
+.top { position: static; }

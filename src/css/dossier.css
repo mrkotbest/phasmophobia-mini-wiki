@@ -1,0 +1,55 @@
+html:has(dialog[open]) { overflow: hidden; }
+dialog { width: min(1000px, calc(100vw - 24px)); max-width: none; max-height: 90dvh; margin: 5dvh auto auto; padding: 0; border: 0; background: none; color: var(--chalk); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #080b0cf2; }
+.bar { flex: none; display: flex; align-items: center; gap: 12px; height: calc(var(--icon-size) + 4px); }
+#label { align-self: end; min-width: 0; margin-right: auto; padding: 4px 16px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--paper-2); color: var(--ink); font-size: var(--small); border-radius: 5px 5px 0 0; }
+.pager { display: flex; flex: none; align-items: center; }
+#place { min-width: 60px; text-align: center; color: var(--chalk-dim); font-size: var(--small); font-variant-numeric: tabular-nums; }
+#slot { min-height: 0; overflow: auto; overscroll-behavior: contain; outline: none; border-radius: 0 var(--radius) var(--radius) var(--radius); scrollbar-color: var(--ink-dim) var(--paper-2); }
+.card { padding: 24px 28px 26px; background: var(--paper); color: var(--ink); }
+.file { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 28px; align-items: start; }
+.photo { margin: 0; padding: 8px 8px 22px; background: #f6f1e4; box-shadow: 0 3px 8px #0005; transform: rotate(-1.6deg); }
+.photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #20282a; }
+.photo span { display: grid; place-items: center; aspect-ratio: 1; background: #20282a; color: var(--chalk-dim); font: 600 80px/1 var(--head); }
+.item .photo img { object-fit: contain; padding: 8px; }
+.card h3 { margin: 0 0 12px; font: 600 30px/1.15 var(--head); }
+.card h4 { margin: 0 0 6px; font: 600 17px/1.25 var(--head); }
+.card p { margin: 0 0 8px; }
+.card ul, .card ol { margin: 0; padding-left: 20px; }
+.card li { margin: 0 0 5px; }
+.card li::marker { color: var(--stamp); }
+.card .stamps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+.card .stamps li { margin: 0; padding: 2px 9px; border: 1.5px solid currentColor; border-radius: 3px; color: var(--stamp); font: 700 15px/1.4 var(--body); }
+.card .stamps .always::before { content: "★ "; }
+.card .stamps .fake { border-style: dashed; color: var(--ink-dim); }
+.meter { max-width: 440px; margin: 0 0 6px; }
+.meter-bar { position: relative; height: 10px; margin-bottom: 6px; background: var(--paper-2); border: 1px solid var(--ink-dim); }
+.meter-bar i { position: absolute; inset: 0 auto 0 0; background: var(--stamp); opacity: .38; }
+.meter-bar i:first-child { opacity: 1; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 36px; margin-top: 22px; }
+.block { margin-top: 20px; }
+.cols .block { margin: 0; }
+.note, .sound { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--paper-line); }
+.card .note p { margin: 0; }
+.scroll { overflow-x: auto; margin-top: 16px; }
+.card table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.card th, .card td { padding: 6px 14px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--paper-line); }
+.card th { color: var(--ink-dim); font-weight: 400; }
+.card tbody tr:last-child td { border: 0; }
+.card td:first-child { font-weight: 700; }
+.card .tarot { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 18px; margin: 22px 0 0; padding: 0; list-style: none; }
+.tarot li { margin: 0; font-size: var(--small); line-height: 1.35; }
+.tarot img { display: block; width: 100%; max-width: 130px; aspect-ratio: 578 / 1080; margin-bottom: 8px; object-fit: contain; }
+.tarot div { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 15px; }
+.tarot span { color: var(--ink-dim); }
+.tarot p { margin: 2px 0 0; }
+.sound { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sound strong { margin-right: 6px; }
+.play { min-height: 28px; padding: 2px 10px; background: var(--uv); color: #effff3; border: 0; border-radius: var(--radius); font-size: var(--small); }
+@media (hover: hover) { .play:hover { background: #164a2f; } }
+.play::before { content: "▶"; margin-right: 6px; font-size: 10px; }
+.play.on { background: var(--ink); }
+.play.on::before { content: "■"; }
+.play.bad { background: var(--ink-dim); text-decoration: line-through; }
+.card .sound-error { width: 100%; margin: 0; font-size: var(--small); color: var(--stamp); }
