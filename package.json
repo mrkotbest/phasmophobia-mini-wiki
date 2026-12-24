@@ -1,6 +1,7 @@
 {
   "name": "phasmophobia-mini-wiki",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {

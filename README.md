@@ -4,10 +4,6 @@
 
 A quick reference for [Phasmophobia](https://store.steampowered.com/app/739630/Phasmophobia/) that you can keep open during a contract.
 
-**Open the site: [English](https://mrkotbest.github.io/phasmophobia-mini-wiki/en/) · [Русский](https://mrkotbest.github.io/phasmophobia-mini-wiki/)**
-
-![Ghost list with the evidence filter](docs/screenshot.png)
-
 ## Features
 
 - **Ghosts:** evidence, hunt threshold, traits and ways to identify all 30 ghosts, as cards or as a table
@@ -61,3 +57,7 @@ Made by [ChSV](https://steamcommunity.com/id/mrkotbest1995/) together with [Clau
 The texts are based on the [Phasmophobia Wiki](https://phasmophobia.fandom.com), whose content is available under [CC BY-SA](https://www.fandom.com/licensing). Pictures and sounds are loaded from the wiki and belong to their owners.
 
 This is an unofficial fan project, not affiliated with Kinetic Games.
+
+## License
+
+The code is available under the [MIT License](LICENSE). It does not cover the texts in `content/`, which are based on the wiki and stay under CC BY-SA, or the pictures and sounds.
