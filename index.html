@@ -1,0 +1,3933 @@
+<!DOCTYPE html>
+<!--
+  One file, no build: styles, then the text of the mini-wiki, then the script.
+
+  The mini-wiki itself is a plain <article class="card"> per ghost and item. Tiles, the evidence table,
+  comparison and search are built from these articles when the page opens.
+
+  Add a ghost: copy an article in #p-ghosts, keep the alphabet and put nothing between the articles. Set
+    id           unique, links from other dossiers point to it
+    data-en      English name
+    data-hunt    hunt threshold for the table and comparison; repeat it in the "Охота:" line and in the bar width
+    .stamps      evidence, named as on the filter buttons; class "always" for the one that is never hidden,
+                 class "fake" with data-e for one that the ghost only imitates
+    .photo       <img>, or <span> with the first letter when there is no picture
+    <h4>         comparison looks for exactly «Особенности» and «Как определить»
+  and, unless it walks like an ordinary ghost, add a line to GHOST_SPEEDS under the same English name.
+  Add an item: copy an <article class="card item"> within its group; its first line, «Зачем:», is also the text of the tile.
+  Add a timer: add an entry at the end of TIMERS; it must end later than its last stage starts.
+  After an edit open the browser console: missing or misspelt values are named there.
+
+  Script: one feature, one create… function; its state stays inside. They are wired together at the very end.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phasmophobia Mini-Wiki</title>
+<meta name="description" content="Призраки, предметы и таймеры охоты Phasmophobia">
+<meta name="theme-color" content="#161c1d">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Loaded aside, so that a slow network never holds the page back -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
+<style>
+/* ==================== Tokens and base ==================== */
+:root {
+  color-scheme: dark;
+  --desk: #161c1d; --desk-2: #1f2728; --line: #303a39; --edge: #64726d; --chalk: #dfe5dc; --chalk-dim: #838f8a;
+  --glow: #9df5b4; --glow-ink: #10281a; --no: #f08a78;
+  --paper: #e3d9c1; --paper-2: #d5c9ac; --paper-line: #b8aa88; --ink: #25221b; --ink-dim: #5f5745; --stamp: #96291f; --uv: #1d5a3a;
+  --head: Oswald, "Arial Narrow", sans-serif; --body: "PT Sans", "Segoe UI", sans-serif;
+  --control: 32px; --icon-size: 32px; --radius: 4px; --small: 14px;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23838f8a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --yes-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.5 3.500L13 4.5'/%3E%3C/svg%3E");
+  --no-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m4 4 8 8m0-8-8 8'/%3E%3C/svg%3E");
+}
+@media (pointer: coarse) { :root { --control: 40px; --icon-size: 40px; } }
+*, ::before, ::after { box-sizing: border-box; }
+html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--desk); color: var(--chalk); font: 16px/1.5 var(--body); }
+a { color: inherit; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.card :focus-visible { outline-color: var(--stamp); }
+[hidden] { display: none !important; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+/* ==================== Controls: one height, one radius, one size ==================== */
+.plain, .main, .seg, .search, select { min-height: var(--control); border: 1px solid var(--edge); border-radius: var(--radius); font: var(--small)/1.3 var(--body); }
+.plain, .main { padding: 0 12px; background: none; white-space: nowrap; }
+.main { border-color: var(--glow); background: var(--glow); color: var(--glow-ink); font-weight: 700; }
+.plain:disabled, select:disabled { border-color: var(--line); color: var(--chalk-dim); opacity: 1; }
+.search, select { background: var(--desk-2); color: var(--chalk); }
+.search { -webkit-appearance: textfield; appearance: textfield; width: 200px; margin-left: auto; padding: 0 10px; }
+/* iPhone zooms the page into a field with a smaller font */
+@media (pointer: coarse) { .search, select { font-size: 16px; } }
+.search::placeholder { color: var(--chalk-dim); opacity: 1; }
+select { max-width: 100%; padding: 0 28px 0 10px; appearance: none; background: var(--desk-2) var(--arrow) right 7px center / 16px no-repeat; }
+select:disabled { background-image: none; }
+.seg { display: inline-flex; overflow: hidden; overflow: clip; }
+.seg button { min-width: 34px; padding: 0 12px; border: 0; background: none; color: var(--chalk-dim); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed=true] { background: var(--chalk); color: var(--desk); }
+.seg button:focus-visible { outline-offset: -3px; }
+.seg button[aria-pressed=true]:focus-visible { outline-color: var(--uv); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 0 0 14px; font-size: var(--small); }
+.tools h2 { margin: 0 auto 0 0; }
+.timers ~ .tools { margin-top: 32px; }
+.tools label { display: flex; align-items: center; gap: 8px; color: var(--chalk-dim); }
+.icon-button { display: grid; place-items: center; flex: none; width: var(--icon-size); height: var(--icon-size); padding: 0; background: none; border: 0; border-radius: var(--radius); color: var(--chalk-dim); }
+.icon-button:disabled { opacity: .4; }
+.icon-button:focus-visible { outline-offset: -3px; }
+.icon-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--glow); }
+@media (hover: hover) {
+  .plain:not(:disabled):hover { background: var(--desk-2); border-color: var(--chalk-dim); }
+  .main:hover { background: #c1fbd0; }
+  .icon-button:not(:disabled):hover { background: var(--desk-2); color: var(--chalk); }
+  .seg button[aria-pressed=false]:hover, .tabs button:hover { color: var(--chalk); }
+}
+
+/* ==================== Page: header, text, footer ==================== */
+.top { position: sticky; top: 0; z-index: 5; background: var(--desk); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 28px; min-height: 48px; }
+.brand { margin: 0; font: 600 18px/1 var(--head); }
+.brand button { display: flex; align-items: center; gap: 3px; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; text-transform: uppercase; letter-spacing: .04em; }
+/* The picture has wide dark edges: the ghost itself stands on the line of the text */
+#logo { width: 34px; height: 34px; margin-left: -7px; transition: transform .15s; }
+@media (hover: hover) {
+  .brand button:hover { color: var(--glow); }
+  .brand button:hover #logo { transform: rotate(-10deg) scale(1.1); }
+}
+.tabs { display: flex; gap: 4px; }
+.tabs button { min-height: 48px; padding: 2px 10px 0; background: none; border: 0; border-bottom: 2px solid transparent; white-space: nowrap; font-size: 15px; color: var(--chalk-dim); }
+.tabs button:focus-visible { outline-offset: -3px; }
+.tabs button[aria-selected=true] { color: var(--glow); border-color: var(--glow); }
+
+main.wrap { flex: 1 0 auto; width: 100%; padding-top: 24px; padding-bottom: 48px; }
+h2 { margin: 0 0 12px; font: 600 24px/1.2 var(--head); text-wrap: balance; }
+h2.group { margin: 36px 0 12px; font-size: 19px; }
+h2 + h2.group { margin-top: 0; }
+.lead { margin: 0 0 20px; }
+.hint, .key { margin: 0 0 12px; font-size: var(--small); color: var(--chalk-dim); }
+.key { margin: 16px 0 0; }
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; margin: 20px 0 0; padding: 0; list-style: none; }
+.rules li { padding: 14px 0; border-top: 1px solid var(--line); }
+.rules strong { display: block; color: var(--glow); }
+.foot { border-top: 1px solid var(--line); color: var(--chalk-dim); font-size: var(--small); text-align: center; }
+.foot .wrap { padding-top: 14px; padding-bottom: 14px; }
+
+/* ==================== Home ==================== */
+#p-home { padding: 9vh 0; text-align: center; color: var(--chalk-dim); font-size: 18px; }
+#p-home p { margin: 0; }
+#p-home .title { margin: 12px 0 4px; font: 600 clamp(36px, 9vw, 64px)/1.1 var(--head); text-transform: uppercase; letter-spacing: .04em; color: var(--chalk); }
+
+/* ==================== Evidence ==================== */
+.ev { --c: var(--chalk); color: var(--c); font-weight: 700; }
+[data-e="ЭМП 5"] { --c: #ff8a9c; } [data-e="Лазер"] { --c: #8be86f; } [data-e="УФ"] { --c: #c9a0ff; }
+[data-e="Минус"] { --c: #7cc8ff; } [data-e="Огонёк"] { --c: #ffe07a; } [data-e="Блокнот"] { --c: #ead9b0; } [data-e="Радио"] { --c: #ffab4f; }
+.filters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) auto; gap: 8px; margin: 0 0 16px; }
+.filters [data-e] { display: flex; align-items: center; gap: 8px; min-height: var(--control); padding: 0 10px; background: var(--desk-2); border: 1px solid var(--edge); border-radius: var(--radius); font-size: var(--small); }
+/* The mark always takes its place, so the buttons never change size */
+.filters [data-e]::before { content: ""; flex: none; width: 14px; height: 14px; border: 2px solid var(--c); border-radius: 50%; }
+.filters [data-state=yes] { background: var(--c); border-color: var(--c); color: #14191a; }
+.filters [data-state=no] { border-color: var(--line); color: var(--chalk-dim); text-decoration: line-through; }
+.filters [data-state=yes]::before, .filters [data-state=no]::before { border: 0; border-radius: 0; background: currentColor; mask: var(--yes-mark) center / contain no-repeat; }
+.filters [data-state=no]::before { background: var(--no); mask-image: var(--no-mark); }
+@media (hover: hover) { .filters [data-e]:hover { border-color: var(--c); } }
+.status { margin: 0 0 12px; }
+.status b { color: var(--glow); }
+.views { flex: none; }
+
+/* ==================== Tiles and table ==================== */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.tile { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 82px; padding: 6px; text-align: left; background: var(--desk-2); border: 1px solid transparent; border-radius: var(--radius); }
+@media (hover: hover) { .tile:hover { border-color: var(--edge); background: #263031; } }
+.tile .pic { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 2px; background: #0e1213; color: var(--chalk-dim); font: 600 28px/1 var(--head); overflow: hidden; }
+.tile img { width: 100%; height: 100%; object-fit: cover; }
+.tile.thing img { object-fit: contain; padding: 4px; }
+.tile b { display: block; font: 600 17px/1.25 var(--head); }
+.tile small { display: block; font-size: 13px; line-height: 1.3; color: var(--chalk-dim); }
+.tile .meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; font-size: var(--small); line-height: 1.3; }
+.tile .ev { margin-right: 6px; white-space: nowrap; }
+.card h3, .tile b { overflow-wrap: break-word; hyphens: auto; }
+mark { background: var(--glow); color: var(--glow-ink); }
+.journal { width: 100%; border-collapse: collapse; font-size: 15px; }
+.journal td, .journal th { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.journal thead th { position: sticky; top: 49px; z-index: 2; background: var(--desk); font-weight: 400; font-size: var(--small); color: var(--c, var(--chalk-dim)); }
+.journal thead th, .journal tbody th, .journal .ev { white-space: nowrap; }
+.journal tbody tr { cursor: pointer; }
+@media (hover: hover) { .journal tbody tr:hover { background: var(--desk-2); } }
+.journal td:last-child { font-size: var(--small); color: var(--chalk-dim); }
+.found { margin-bottom: 20px; }
+.found:empty { display: none; }
+
+/* ==================== Comparison ==================== */
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.versus > * { min-width: 0; border-top: 1px solid var(--line); padding: 12px 0; }
+.versus > .head { border: 0; padding-top: 0; }
+.versus select { width: 100%; font-size: 16px; font-weight: 700; }
+.versus h4 { margin: 0 0 4px; font: var(--small)/1.4 var(--body); color: var(--chalk-dim); }
+.versus ul { margin: 0; padding-left: 18px; }
+.versus li { margin: 0 0 4px; }
+.versus p { margin: 0; }
+.versus .same { color: var(--chalk-dim); }
+.versus .ev { margin-right: 14px; white-space: nowrap; }
+.versus .ev.same { --c: var(--chalk-dim); font-weight: 400; }
+.versus .differs { color: var(--glow); }
+
+/* ==================== Hunt: timers and speed ==================== */
+.timers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.timer { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto; gap: 4px 12px; padding: 14px 16px 16px; background: var(--desk-2); border-radius: var(--radius); }
+.timer > * { grid-column: 1 / -1; }
+.timer h3, .timer output { grid-column: auto; margin: 0; font: 600 17px/28px var(--head); }
+.timer output { font-size: 26px; font-variant-numeric: tabular-nums; }
+.timer p { min-height: 2.8em; margin: 0; font-size: var(--small); line-height: 1.4; color: var(--chalk-dim); }
+.timer .buttons { display: flex; gap: 8px; margin-top: 10px; }
+.stages { margin: 6px 0 0; padding: 0; list-style: none; font-size: var(--small); }
+.stages li { display: grid; grid-template-columns: 36px minmax(0, 1fr); margin: 0 -8px; padding: 3px 8px; border-radius: 3px; font-variant-numeric: tabular-nums; }
+.stages li[aria-current] { background: var(--glow); color: var(--glow-ink); }
+.meter-box { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; }
+.pad { display: flex; flex-direction: column; gap: 8px; }
+#tap { flex: 1; min-height: 130px; padding: 12px; background: var(--desk-2); border: 1px solid var(--glow); border-radius: var(--radius); font-size: var(--small); color: var(--chalk-dim); -webkit-user-select: none; user-select: none; }
+#tap:active { background: var(--line); }
+#tap b { display: block; margin-bottom: 4px; font: 600 32px/1.2 var(--head); color: var(--chalk); font-variant-numeric: tabular-nums; }
+#speed-title { margin: 0 0 8px; min-height: 21px; font-size: var(--small); line-height: 1.5; }
+.pace { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+.pace button { display: flex; justify-content: space-between; gap: 8px; min-height: 28px; margin: 0 -8px; padding: 3px 8px; background: none; border: 0; border-radius: 3px; text-align: left; font-size: var(--small); line-height: 22px; }
+.pace span { flex: none; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+.pace .miss { color: var(--chalk-dim); opacity: .6; }
+.pace .hit span { color: var(--glow); }
+@media (hover: hover) { .pace button:hover { background: var(--desk-2); opacity: 1; } }
+#strip { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100vw - 20px); }
+/* The timers themselves are on screen there */
+body:has(#p-hunt:not([hidden])) #strip { display: none; }
+#strip button { box-shadow: 0 4px 14px #000a; font-variant-numeric: tabular-nums; }
+
+/* ==================== Dossier ==================== */
+html:has(dialog[open]) { overflow: hidden; }
+dialog { width: min(1000px, calc(100vw - 24px)); max-width: none; max-height: 90dvh; margin: 5dvh auto auto; padding: 0; border: 0; background: none; color: var(--chalk); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #080b0cf2; }
+.bar { flex: none; display: flex; align-items: center; gap: 12px; height: calc(var(--icon-size) + 4px); }
+#label { align-self: end; min-width: 0; margin-right: auto; padding: 4px 16px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--paper-2); color: var(--ink); font-size: var(--small); border-radius: 5px 5px 0 0; }
+.pager { display: flex; flex: none; align-items: center; }
+#place { min-width: 60px; text-align: center; color: var(--chalk-dim); font-size: var(--small); font-variant-numeric: tabular-nums; }
+#slot { min-height: 0; overflow: auto; overscroll-behavior: contain; outline: none; border-radius: 0 var(--radius) var(--radius) var(--radius); scrollbar-color: var(--ink-dim) var(--paper-2); }
+.card { padding: 24px 28px 26px; background: var(--paper); color: var(--ink); }
+.file { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 28px; align-items: start; }
+.photo { margin: 0; padding: 8px 8px 22px; background: #f6f1e4; box-shadow: 0 3px 8px #0005; transform: rotate(-1.6deg); }
+.photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #20282a; }
+.photo span { display: grid; place-items: center; aspect-ratio: 1; background: #20282a; color: var(--chalk-dim); font: 600 80px/1 var(--head); }
+.item .photo img { object-fit: contain; padding: 8px; }
+.card h3 { margin: 0 0 12px; font: 600 30px/1.15 var(--head); }
+.card h4 { margin: 0 0 6px; font: 600 17px/1.25 var(--head); }
+.card p { margin: 0 0 8px; }
+.card ul, .card ol { margin: 0; padding-left: 20px; }
+.card li { margin: 0 0 5px; }
+.card li::marker { color: var(--stamp); }
+.card .stamps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+.card .stamps li { margin: 0; padding: 2px 9px; border: 1.5px solid currentColor; border-radius: 3px; color: var(--stamp); font: 700 15px/1.4 var(--body); }
+.card .stamps .always::before { content: "★ "; }
+.card .stamps .fake { border-style: dashed; color: var(--ink-dim); }
+.meter { max-width: 440px; margin: 0 0 6px; }
+.meter-bar { position: relative; height: 10px; margin-bottom: 6px; background: var(--paper-2); border: 1px solid var(--ink-dim); }
+.meter-bar i { position: absolute; inset: 0 auto 0 0; background: var(--stamp); opacity: .38; }
+.meter-bar i:first-child { opacity: 1; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 36px; margin-top: 22px; }
+.block { margin-top: 20px; }
+.cols .block { margin: 0; }
+.note, .sound { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--paper-line); }
+.card .note p { margin: 0; }
+.scroll { overflow-x: auto; margin-top: 16px; }
+.card table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.card th, .card td { padding: 6px 14px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--paper-line); }
+.card th { color: var(--ink-dim); font-weight: 400; }
+.card tbody tr:last-child td { border: 0; }
+.card td:first-child { font-weight: 700; }
+.card .tarot { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 18px; margin: 22px 0 0; padding: 0; list-style: none; }
+.tarot li { margin: 0; font-size: var(--small); line-height: 1.35; }
+.tarot img { display: block; width: 100%; max-width: 130px; aspect-ratio: 578 / 1080; margin-bottom: 8px; object-fit: contain; }
+.tarot div { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 15px; }
+.tarot span { color: var(--ink-dim); }
+.tarot p { margin: 2px 0 0; }
+.sound { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sound strong { margin-right: 6px; }
+.play { min-height: 28px; padding: 2px 10px; background: var(--uv); color: #effff3; border: 0; border-radius: var(--radius); font-size: var(--small); }
+@media (hover: hover) { .play:hover { background: #164a2f; } }
+.play::before { content: "▶"; margin-right: 6px; font-size: 10px; }
+.play.on { background: var(--ink); }
+.play.on::before { content: "■"; }
+.play.bad { background: var(--ink-dim); text-decoration: line-through; }
+.card .sound-error { width: 100%; margin: 0; font-size: var(--small); color: var(--stamp); }
+
+/* ==================== Flashlight ==================== */
+#flashlight { margin-left: -18px; }
+#flashlight svg { width: 20px; height: 20px; stroke-width: 1.2; }
+#flashlight[aria-pressed=true] { color: var(--glow); }
+/* Not fully black, so that the way back to the light stays visible */
+#darkness {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  background: radial-gradient(circle clamp(130px, 17vw, 230px) at var(--x) var(--y), transparent 35%, #0509098c 70%, #050909f7 100%);
+}
+
+/* ==================== Narrow screens ==================== */
+@media (max-width: 920px) {
+  .top { top: -48px; }
+  .top .wrap { flex-wrap: wrap; gap: 0 14px; }
+  .brand button { min-height: 48px; }
+  .search { width: 0; flex: 1; }
+  #flashlight { margin: 0 -8px; }
+  .tabs { order: 3; width: 100%; justify-content: space-between; }
+  .tabs button { min-height: 44px; padding: 0 4px; }
+  .journal thead th { top: 44px; }
+  .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .tools h2 { width: 100%; }
+  .timers, .meter-box, .file, .cols, .rules { grid-template-columns: minmax(0, 1fr); }
+  .timer p { min-height: 0; }
+  .pace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { padding: 18px 18px 20px; }
+  .file { gap: 18px; }
+  .photo { width: 160px; }
+  .bar { gap: 4px; }
+  .card .tarot { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tarot li { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 14px; align-items: start; }
+  .tarot img { grid-row: 1 / 3; margin: 0; }
+  .versus { gap: 0 16px; }
+  .versus ul { padding-left: 15px; }
+  .journal thead { display: none; }
+  .journal, .journal tbody { display: block; }
+  .journal tbody tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .journal td, .journal tbody th { padding: 0; border: 0; }
+  .journal tbody th { width: 104px; }
+  .journal td:empty, .journal td:last-child { display: none; }
+  #mentioned-table td:last-child { display: block; width: 100%; }
+}
+@media (max-width: 480px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .views { width: 100%; }
+  .views button { flex: 1; }
+  #place { display: none; }
+  #label { padding: 4px 10px 2px; font-size: 13px; }
+  #strip button { padding: 0 8px; }
+}
+@media (max-width: 385px) {
+  .wrap { padding: 0 12px; }
+  .top .wrap { column-gap: 10px; }
+  .brand button { gap: 1px; }
+  #logo { width: 30px; height: 30px; }
+  .tabs button { font-size: 13px; padding: 0 1px; }
+  .pace { gap: 0 20px; }
+  .card h3 { font-size: 26px; }
+}
+</style>
+<!-- A file preview on a phone runs no scripts: the mini-wiki becomes one long page there -->
+<noscript><style>
+main > section[hidden] { display: block !important; }
+.tabs, .search, #flashlight, .tools, #evidence, #key, #p-home, #view-table, #view-compare, #p-search, #p-hunt { display: none !important; }
+section { margin-bottom: 48px; }
+.contents { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 32px; }
+.card { margin: 16px 0; border-radius: var(--radius); }
+.sound { display: none; }
+.top { position: static; }
+</style></noscript>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1 class="brand">
+      <button id="home" title="На главную">
+        <svg id="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+          <defs>
+            <radialGradient id="logo-night" cx=".5" cy=".45" r=".7">
+              <stop offset="0" stop-color="#2f5a4c"/>
+              <stop offset=".55" stop-color="#1b2a2a"/>
+              <stop offset="1" stop-color="#0f1516"/>
+            </radialGradient>
+            <linearGradient id="logo-ghost" x2="0" y2="1">
+              <stop offset="0" stop-color="#e6ffec"/>
+              <stop offset=".5" stop-color="#9df5b4"/>
+              <stop offset="1" stop-color="#4fb580"/>
+            </linearGradient>
+          </defs>
+          <rect width="256" height="256" rx="58" fill="url(#logo-night)"/>
+          <path fill="url(#logo-ghost)" d="M56 208v-92a72 72 0 0 1 144 0v92c0 22-28.8 22-28.8 0c0-22-28.8-22-28.8 0c0 22-28.8 22-28.8 0c0-22-28.8-22-28.8 0c0 22-28.8 22-28.8 0z"/>
+          <g fill="#0f1a1a">
+            <ellipse cx="101" cy="116" rx="15" ry="21" transform="rotate(12 101 116)"/>
+            <ellipse cx="155" cy="116" rx="15" ry="21" transform="rotate(-12 155 116)"/>
+            <ellipse cx="128" cy="164" rx="11" ry="16"/>
+          </g>
+        </svg>
+        Phasmophobia
+      </button>
+    </h1>
+    <div class="tabs" role="tablist" aria-label="Разделы">
+      <button role="tab" id="t-basics" aria-controls="p-basics">Основы</button>
+      <button role="tab" id="t-ghosts" aria-controls="p-ghosts">Призраки</button>
+      <button role="tab" id="t-hunt" aria-controls="p-hunt">Охота</button>
+      <button role="tab" id="t-items" aria-controls="p-items">Предметы</button>
+      <button role="tab" id="t-cursed" aria-controls="p-cursed">Проклятые</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Поиск" aria-label="Поиск по мини-вики" title="Клавиша / ставит курсор сюда" autocomplete="off">
+    <button class="icon-button" id="flashlight" aria-pressed="false" aria-label="Фонарик" title="Фонарик"><svg viewBox="0 0 16 16" aria-hidden="true"><path transform="rotate(45 8 8)" d="M4.5 4.500h7v1.800l-2 2.200V14a.8.8 0 0 1-.8.8H7.300a.8.8 0 0 1-.8-.8V8.500l-2-2.200zM8 10.200v1.300M8 .8v1.500M4.300 1.200l.7 1.200M11.700 1.200 11 2.400"/></svg></button>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>
+    <p class="lead">Это предпросмотр: вкладки, поиск и таймеры здесь не работают. Открой мини-вики в браузере.</p>
+    <nav class="contents">
+      <a href="#p-basics">Основы</a>
+      <a href="#p-ghosts">Призраки</a>
+      <a href="#p-items">Предметы</a>
+      <a href="#p-cursed">Проклятые</a>
+    </nav>
+  </noscript>
+
+  <section id="p-home" aria-label="Главная" hidden>
+    <img id="home-picture" alt="" width="180" height="180">
+    <p class="title">Phasmophobia</p>
+    <p>Мини-вики</p>
+  </section>
+
+  <section id="p-basics" role="tabpanel" aria-labelledby="t-basics">
+    <h2>Основы</h2>
+    <p class="lead">Это «обычный призрак». В досье каждого призрака описано только то, чем он отличается.</p>
+    <ul class="rules">
+      <li><strong>Порог охоты</strong> Средний рассудок команды, при котором призрак может начать охоту. Обычно 50%.</li>
+      <li><strong>Скорость на охоте</strong> 1,7 м/с. Пока призрак видит игрока, он постепенно разгоняется.</li>
+      <li><strong>Приманка</strong> На охоте он слышит голос и чует включённую электронику в руках с 7,5 м.</li>
+      <li><strong>Помехи</strong> Электроника мигает в 10 м от призрака, шаги слышно с 20 м.</li>
+      <li><strong>Перерыв между охотами</strong> Минимум 25 секунд.</li>
+      <li><strong>Улики</strong> Три на призрака. На «Кошмаре» видно две, на «Безумии» одну.</li>
+    </ul>
+  </section>
+
+  <section id="p-search" aria-label="Результаты поиска" hidden>
+    <h2 id="named-title">Нашлось</h2>
+    <table class="journal found" id="named-table"></table>
+    <div class="tiles" id="named"></div>
+    <h2 class="group" id="mentioned-title">Упоминается в досье</h2>
+    <table class="journal found" id="mentioned-table"></table>
+    <div class="tiles" id="mentioned"></div>
+    <p class="lead" id="nothing">Ничего не нашлось. Попробуй короче: например, «соль» или «крик».</p>
+  </section>
+
+  <section id="p-ghosts" role="tabpanel" aria-labelledby="t-ghosts" hidden>
+    <noscript><h2>Призраки</h2></noscript>
+    <div class="tools">
+      <h2 id="ghosts-title">Улики</h2>
+      <div class="seg views" role="group" aria-label="Вид">
+        <button data-view="view-cards" aria-pressed="true">Картотека</button>
+        <button data-view="view-table" aria-pressed="false">Таблица</button>
+        <button data-view="view-compare" aria-pressed="false">Сравнение</button>
+      </div>
+    </div>
+    <div id="evidence">
+      <div class="filters" role="group" aria-label="Улики">
+        <button data-e="ЭМП 5" data-state="">ЭМП 5</button>
+        <button data-e="Лазер" data-state="">Лазер</button>
+        <button data-e="УФ" data-state="">УФ</button>
+        <button data-e="Минус" data-state="">Минус</button>
+        <button data-e="Огонёк" data-state="">Огонёк</button>
+        <button data-e="Блокнот" data-state="">Блокнот</button>
+        <button data-e="Радио" data-state="">Радио</button>
+        <button class="plain" id="reset" disabled>Сбросить улики</button>
+      </div>
+      <p class="status" id="count" aria-live="polite"></p>
+    </div>
+    <div id="view-cards"></div>
+    <div id="view-table" hidden>
+      <table class="journal">
+        <thead>
+          <tr><th scope="col">Призрак</th><th scope="col" data-e="ЭМП 5">ЭМП 5</th><th scope="col" data-e="Лазер">Лазер</th><th scope="col" data-e="УФ">УФ</th><th scope="col" data-e="Минус">Минус</th><th scope="col" data-e="Огонёк">Огонёк</th><th scope="col" data-e="Блокнот">Блокнот</th><th scope="col" data-e="Радио">Радио</th><th scope="col">Порог охоты</th></tr>
+        </thead>
+        <tbody id="ghost-rows"></tbody>
+      </table>
+    </div>
+    <div id="view-compare" hidden>
+      <p class="hint">Общее приглушено, отличия яркие.</p>
+      <div class="versus" id="versus">
+        <div class="head">
+          <select id="left" aria-label="Первый призрак" autocomplete="off"></select>
+        </div>
+        <div class="head">
+          <select id="right" aria-label="Второй призрак" autocomplete="off"></select>
+        </div>
+      </div>
+    </div>
+    <p class="key" id="key">★ — улика есть всегда, даже если игра выдаёт одну или две.</p>
+
+    <article class="card" id="асванг-aswang" data-en="Aswang" data-hunt="50%">
+      <div class="file">
+        <figure class="photo"><span>А</span></figure>
+        <div>
+          <h3>Асванг</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>Минус</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Стартует медленно (1,53 м/с), но разгоняется в погоне быстрее всех.</li>
+            <li>Не может убить в настоящем укрытии (шкаф, шкафчик): если нашёл там игрока, охота сразу кончается.</li>
+            <li>После этого в начале следующей охоты сразу идёт прямо к игроку, которого нашёл.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Подошёл к занятому укрытию, и охота оборвалась.</li>
+            <li>Базовая скорость от охоты к охоте не растёт. Если выросла, это не Асванг.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> прячься в шкаф. Менять укрытие не нужно: даже если он тебя нашёл, можно сидеть в том же. Главное — быть в укрытии к началу следующей охоты.</p>
+      </div>
+    </article>
+
+    <article class="card" id="банши-banshee" data-en="Banshee" data-hunt="50% (рассудок цели)">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/2/26/Banshee_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114509" alt="Банши">
+        </figure>
+        <div>
+          <h3>Банши</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>УФ</li>
+            <li>Огонёк</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50% рассудка её цели, а не среднего по команде</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Выбирает одного игрока и охотится только на него. Остальных не трогает, пока цель в здании.</li>
+            <li>Вне охоты часто идёт к цели пешком. Это не телепортация, и ЭМП после себя не оставляет.</li>
+            <li>Чаще других поёт во время явлений.</li>
+            <li>Всегда женщина.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Уникальный крик в направленном микрофоне или рекордере (шанс 33% на каждый звук).</li>
+            <li>На охоте проходит сквозь игрока и не убивает.</li>
+            <li>Мужское имя или модель — не Банши.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="sound">
+        <strong>Послушать крик:</strong>
+        <button class="play" aria-label="Крик 1" data-src="https://static.wikia.nocookie.net/phasmophobia/images/9/9c/Banshee_Scream_1.ogg/revision/latest?cb=20250701181354">1</button>
+        <button class="play" aria-label="Крик 2" data-src="https://static.wikia.nocookie.net/phasmophobia/images/d/d4/Banshee_Scream_2.ogg/revision/latest?cb=20250701181355">2</button>
+        <button class="play" aria-label="Крик 3" data-src="https://static.wikia.nocookie.net/phasmophobia/images/f/f4/Banshee_Scream_3.ogg/revision/latest?cb=20250701181356">3</button>
+        <button class="play" aria-label="Крик 4" data-src="https://static.wikia.nocookie.net/phasmophobia/images/7/73/Banshee_Scream_4.ogg/revision/latest?cb=20250701181405">4</button>
+        <button class="play" aria-label="Крик 5" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/2b/Banshee_Scream_5.ogg/revision/latest?cb=20250701181357">5</button>
+        <button class="play" aria-label="Крик 6" data-src="https://static.wikia.nocookie.net/phasmophobia/images/5/53/Banshee_Scream_6.ogg/revision/latest?cb=20250701181349">6</button>
+        <button class="play" aria-label="Крик 7" data-src="https://static.wikia.nocookie.net/phasmophobia/images/1/10/Banshee_Scream_7.ogg/revision/latest?cb=20250701181358">7</button>
+        <button class="play" aria-label="Крик 8" data-src="https://static.wikia.nocookie.net/phasmophobia/images/8/82/Banshee_Scream_8.ogg/revision/latest?cb=20250701181350">8</button>
+        <button class="play" aria-label="Крик 9" data-src="https://static.wikia.nocookie.net/phasmophobia/images/6/69/Banshee_Scream_9.ogg/revision/latest?cb=20250701181351">9</button>
+        <button class="play" aria-label="Крик 10" data-src="https://static.wikia.nocookie.net/phasmophobia/images/b/b0/Banshee_Scream_10.ogg/revision/latest?cb=20250701181352">10</button>
+        <button class="play" aria-label="Крик 11" data-src="https://static.wikia.nocookie.net/phasmophobia/images/4/4c/Banshee_Scream_11.ogg/revision/latest?cb=20250701181359">11</button>
+        <button class="play" aria-label="Крик 12" data-src="https://static.wikia.nocookie.net/phasmophobia/images/1/19/Banshee_Scream_12.ogg/revision/latest?cb=20250701181359">12</button>
+        <button class="play" aria-label="Крик 13" data-src="https://static.wikia.nocookie.net/phasmophobia/images/e/e7/Banshee_Scream_13.ogg/revision/latest?cb=20250701181353">13</button>
+        <button class="play" aria-label="Крик 14" data-src="https://static.wikia.nocookie.net/phasmophobia/images/6/60/Banshee_Scream_14.ogg/revision/latest?cb=20250701181353">14</button>
+        <button class="play" aria-label="Крик 15" data-src="https://static.wikia.nocookie.net/phasmophobia/images/8/8f/Banshee_Scream_15.ogg/revision/latest?cb=20250701181400">15</button>
+        <button class="play" aria-label="Крик 16" data-src="https://static.wikia.nocookie.net/phasmophobia/images/c/ce/Banshee_Scream_16.ogg/revision/latest?cb=20250701181401">16</button>
+        <button class="play" aria-label="Крик 17" data-src="https://static.wikia.nocookie.net/phasmophobia/images/9/9d/Banshee_Scream_17.ogg/revision/latest?cb=20250701181402">17</button>
+        <button class="play" aria-label="Крик 18" data-src="https://static.wikia.nocookie.net/phasmophobia/images/1/18/Banshee_Scream_18.ogg/revision/latest?cb=20250701181403">18</button>
+        <button class="play" aria-label="Крик 19" data-src="https://static.wikia.nocookie.net/phasmophobia/images/3/35/Banshee_Scream_19.ogg/revision/latest?cb=20250701181403">19</button>
+        <button class="play" aria-label="Крик 20" data-src="https://static.wikia.nocookie.net/phasmophobia/images/1/1a/Banshee_Scream_20.ogg/revision/latest?cb=20250701181404">20</button>
+      </div>
+      <div class="sound">
+        <strong>Для сравнения:</strong>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/7/7b/ParaSound_F_Groaning_1.wav/revision/latest?cb=20260414171105">обычный стон призрака</button>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/22/Female_singing_event.mp3/revision/latest?cb=20240308222529">пение во время явления</button>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> цели держать рассудок выше 50% или сидеть вне здания.</p>
+      </div>
+    </article>
+
+    <article class="card" id="близнецы-the-twins" data-en="The Twins" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/f/f8/The_Twins_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114546" alt="Близнецы">
+        </figure>
+        <div>
+          <h3>Близнецы</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Минус</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Трогают предметы и рядом с собой, и далеко, иногда почти одновременно.</li>
+            <li>Охота бывает медленной (1,5 м/с, с текущего места) или быстрой (1,9 м/с, перед ней телепортируется туда, где до этого тронул что-то вдали).</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Тронул вещи в двух разных местах с разницей меньше 2 секунд.</li>
+            <li>Скорость меняется от охоты к охоте.</li>
+            <li>На охоте предметы летят или двери двигаются далеко от призрака.</li>
+            <li>Охота началась прямо у целого распятия.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#обамбо-obambo">Обамбо</a> похож по скорости, но может сменить её посреди охоты.</p>
+      </div>
+    </article>
+
+    <article class="card" id="галлу-gallu" data-en="Gallu" data-hunt="50% / 60% в ярости / 40% ослаблен">
+      <div class="file">
+        <figure class="photo"><span>Г</span></figure>
+        <div>
+          <h3>Галлу</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>УФ</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:40%"></i>
+              <i style="width:50%"></i>
+              <i style="width:60%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%, в ярости с 60%, ослабленный с 40%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Защита его злит: распятие, благовоние и соль переводят в ярость.</li>
+            <li>После охоты в ярости слабеет.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Наступил в соль один раз, а следующие кучки не тронул: в ярости он соль не замечает.</li>
+            <li>После благовония или распятия заметно ускорился.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Состояние</th><th>Скорость</th><th>Радиус распятия</th><th>Ослепление благовонием</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Обычный</td><td>1,7 м/с</td><td>обычный</td><td>5 с</td></tr>
+            <tr><td>Ярость</td><td>1,96 м/с</td><td>−2 м</td><td>4 с</td></tr>
+            <tr><td>Ослаблен</td><td>1,36 м/с</td><td>+1 м</td><td>6 с</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#мираж-wraith">Мираж</a> не наступает в соль вообще никогда.</p>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> после благовония на охоте сразу прячься, дальше он быстрее.</p>
+      </div>
+    </article>
+
+    <article class="card" id="горё-goryo" data-en="Goryo" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/6/6b/Goryo_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114525" alt="Горё">
+        </figure>
+        <div>
+          <h3>Горё</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li class="always" title="Есть всегда, даже если улик выдают меньше">Лазер</li>
+            <li>УФ</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Силуэт в лазере виден только через видеокамеру и только когда в комнате никого нет.</li>
+            <li>Далеко не уходит и любимую комнату не меняет.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Поставь проектор и камеру, выйди из комнаты и смотри в экран.</li>
+            <li>Силуэт виден глазами — не Горё.</li>
+            <li>Призрак сменил комнату — не Горё.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="дайан-dayan" data-en="Dayan" data-hunt="50% / 65% идёшь рядом / 45% стоишь рядом">
+      <div class="file">
+        <figure class="photo"><span>Д</span></figure>
+        <div>
+          <h3>Дайан</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Огонёк</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:45%"></i>
+              <i style="width:50%"></i>
+              <i style="width:65%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%. Если рядом (10 м) идёт игрок — с 65%, если стоит — с 45%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>На охоте реагирует на ближайшего игрока в радиусе 10 м: идёт — 2,25 м/с, стоит — 1,2 м/с.</li>
+            <li>Всегда женщина.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Замри рядом с ней на охоте: шаги резко замедлятся. Пойди — ускорятся.</li>
+            <li>Мужское имя или модель — не Дайан.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> спрячься и не двигайся. Если уже гонится, не останавливайся, а оторвись благовонием.</p>
+      </div>
+    </article>
+
+    <article class="card" id="дейльдегаст-deildegast" data-en="Deildegast" data-hunt="50%">
+      <div class="file">
+        <figure class="photo"><span>Д</span></figure>
+        <div>
+          <h3>Дейльдегаст</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Лазер</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Начинает с 3 м/с и теряет 0,1 м/с за каждый новый предмет, который тронули игроки (минимум 0,4 м/с).</li>
+            <li>Считаются вещи, выключатели, краны, щиток. Двери, снаряжение и проклятые предметы не считаются.</li>
+            <li>После охоты или сгоревшего распятия счётчик обнуляется.</li>
+            <li>В погоне не разгоняется.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Потрогай 15–25 разных предметов до охоты: призрак станет очень медленным.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> между охотами трогай около 15 предметов. Мёртвые игроки тоже помогают.</p>
+      </div>
+    </article>
+
+    <article class="card" id="демон-demon" data-en="Demon" data-hunt="70%, изредка любой">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/f/f5/Demon_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114516" alt="Демон">
+        </figure>
+        <div>
+          <h3>Демон</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>УФ</li>
+            <li>Минус</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:70%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 70%, изредка при любом рассудке</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Новую охоту может начать уже через 20 секунд после прошлой, остальные — через 25.</li>
+            <li>Благовоние сдерживает его 60 секунд, остальных — 90.</li>
+            <li>Распятие действует в 1,5 раза дальше.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Очень ранняя охота без проклятых предметов.</li>
+            <li>Снова начал охоту раньше, чем могут остальные. Засечь помогут таймеры на вкладке «Охота».</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> неси распятие к комнате призрака с самого начала.</p>
+      </div>
+    </article>
+
+    <article class="card" id="деоген-deogen" data-en="Deogen" data-hunt="40%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/d/dd/Deogen_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114517" alt="Деоген">
+        </figure>
+        <div>
+          <h3>Деоген</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>Блокнот</li>
+            <li class="always" title="Есть всегда, даже если улик выдают меньше">Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:40%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 40%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>На охоте всегда знает, где ты. Прятаться бесполезно.</li>
+            <li>Издалека несётся (3 м/с), вплотную почти стоит (0,4 м/с).</li>
+            <li>На охоте виден дольше других.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Мчится прямо к игроку и резко тормозит рядом.</li>
+            <li>Тяжёлое дыхание в радиоприёмнике, если стоять ближе 1 м (шанс 33%).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="sound">
+        <strong>Послушать:</strong>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/23/Deogen_Breathing.mp3/revision/latest?cb=20240112234227">дыхание Деогена</button>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> не прячься. Ходи кругами вокруг мебели и не заходи в тупики.</p>
+      </div>
+    </article>
+
+    <article class="card" id="джинн-jinn" data-en="Jinn" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/5/56/Jinn_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114529" alt="Джинн">
+        </figure>
+        <div>
+          <h3>Джинн</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>УФ</li>
+            <li>Минус</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Если щиток включён и он видит игрока дальше 3 м, бежит со скоростью 2,5 м/с.</li>
+            <li>При включённом щитке может разом снять 25% рассудка у игрока рядом.</li>
+            <li>Сам щиток не выключает (но может выбить его, включив слишком много света).</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Увидел издалека и сразу рванул, а вблизи замедлился.</li>
+            <li>ЭМП на щитке, хотя тот не выключался.</li>
+            <li>Рассудок упал сразу на 25%.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#ревенант-revenant">Ревенант</a> без цели еле ползёт, Джинн ходит с обычной скоростью.</p>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> выключи щиток, и способности пропадут.</p>
+      </div>
+    </article>
+
+    <article class="card" id="дух-spirit" data-en="Spirit" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/c/c1/Spirit_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114542" alt="Дух">
+        </figure>
+        <div>
+          <h3>Дух</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Блокнот</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Благовоние сдерживает его 180 секунд вместо 90. Больше отличий нет.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>При рассудке ниже 50% окури призрака и засеки время. Охота раньше 3 минут — не Дух.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="ёкай-yokai" data-en="Yokai" data-hunt="50% / 80% при разговоре рядом">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/2/27/Yokai_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114550" alt="Ёкай">
+        </figure>
+        <div>
+          <h3>Ёкай</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>Огонёк</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+              <i style="width:80%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%, при разговоре в его комнате с 80%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Разговоры рядом злят его и повышают активность.</li>
+            <li>На охоте слышит голос и электронику только с 2,5 м.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Ранняя охота, когда рядом болтали.</li>
+            <li>На охоте говори или включи прибор в нескольких метрах от него, вне его поля зрения: пройдёт мимо.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> молчи рядом с комнатой призрака.</p>
+      </div>
+    </article>
+
+    <article class="card" id="кормос-kormos" data-en="Kormos" data-hunt="50% / 70% при беге рядом">
+      <div class="file">
+        <figure class="photo"><span>К</span></figure>
+        <div>
+          <h3>Кормос</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>УФ</li>
+            <li>Огонёк</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+              <i style="width:70%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%, если бежать в его комнате — с 70%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Почти слепой: видит только движущихся игроков ближе 5 м.</li>
+            <li>Слышит шаги: бег с 30 м, ходьбу с 15 м, ходьбу в приседе с 10 м. Другие этажи не слышит.</li>
+            <li>На звук идёт в 1,3 раза быстрее.</li>
+            <li>Из явлений бывают только «стоит» и «поёт».</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Стой неподвижно на открытом месте: он тебя не заметит.</li>
+            <li>Погнался во время явления или прилетел туманным шаром — не Кормос.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="sound">
+        <strong>Послушать пение:</strong>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/22/Female_singing_event.mp3/revision/latest?cb=20240308222529">женское</button>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/22/Male_singing_event.mp3/revision/latest?cb=20240308222438">мужское</button>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#мимик-the-mimic">Мимик</a> даёт те же улики. Проверь минусовую температуру: есть — это Мимик.</p>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> замри в углу, подальше от его пути. Бегать нельзя.</p>
+      </div>
+    </article>
+
+    <article class="card" id="мара-mare" data-en="Mare" data-hunt="60% в темноте / 40% при свете">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/3/32/Mare_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114529" alt="Мара">
+        </figure>
+        <div>
+          <h3>Мара</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Огонёк</li>
+            <li>Блокнот</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:40%"></i>
+              <i style="width:60%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 60% в тёмной комнате, с 40% в светлой</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Никогда не включает свет, зато часто выключает и бьёт лампочки.</li>
+            <li>Из освещённых комнат чаще уходит.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Свет гаснет в ту же секунду, как его включили.</li>
+            <li>Призрак сам включил свет — не Мара.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> держи свет в её комнате включённым.</p>
+      </div>
+    </article>
+
+    <article class="card" id="мимик-the-mimic" data-en="The Mimic" data-hunt="как у того, кого копирует">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/e/e0/The_Mimic_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114545" alt="Мимик">
+        </figure>
+        <div>
+          <h3>Мимик</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>УФ</li>
+            <li>Минус</li>
+            <li>Радио</li>
+            <li class="fake" data-e="Огонёк">+ ложный огонёк</li>
+          </ul>
+          <div class="meter">
+            <p><strong>Охота:</strong> как у того, кого копирует</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Копирует поведение других призраков и меняет роль каждые 0,5–2 минуты.</li>
+            <li>Огонёк показывает на любой сложности, даже когда улик не выдают.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Улик на одну больше, чем положено, и лишняя — огонёк.</li>
+            <li>Ведёт себя как разные призраки в разное время.</li>
+            <li>Повадка одного призрака, а улика не его.</li>
+            <li>Легко принять за <a href="#ханту-hantu">Ханту</a>, <a href="#кормос-kormos">Кормоса</a> или <a href="#онрё-onryo">Онрё</a>: у них огонёк настоящий. Проверь, нет ли ещё одной улики.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Важно:</strong> огонёк в игровом журнале не отмечай, иначе Мимик пропадёт из списка.</p>
+      </div>
+    </article>
+
+    <article class="card" id="мираж-wraith" data-en="Wraith" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/c/c1/Wraith_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114549" alt="Мираж">
+        </figure>
+        <div>
+          <h3>Мираж</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Лазер</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Никогда не наступает в соль. Чёрная соль (III уровень) на него не действует.</li>
+            <li>Вне охоты телепортируется к случайному игроку и оставляет ЭМП у его ног.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Прошёл через соль и не оставил следа.</li>
+            <li>ЭМП 2 или 5 на пустом месте, далеко от комнаты призрака.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#галлу-gallu">Галлу</a> в ярости тоже не трогает соль. <a href="#фантом-phantom">Фантом</a> оставляет ЭМП на уровне головы, а не ног.</p>
+      </div>
+    </article>
+
+    <article class="card" id="морой-moroi" data-en="Moroi" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/9/95/Moroi_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114530" alt="Морой">
+        </figure>
+        <div>
+          <h3>Морой</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Минус</li>
+            <li>Блокнот</li>
+            <li class="always" title="Есть всегда, даже если улик выдают меньше">Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Чем ниже рассудок команды, тем он быстрее: от 1,5 м/с (45% и выше) до 2,25 м/с (ниже 5%). И ещё разгоняется в погоне.</li>
+            <li>Проклинает через радиоприёмник, направленный микрофон и рекордер: рассудок падает вдвое быстрее, свет не спасает.</li>
+            <li>Благовоние слепит его 7 секунд вместо 5.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>С каждой охотой быстрее, пока рассудок падает.</li>
+            <li>После ответа по радио рассудок быстро тает.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> выпей успокоительное, оно снимает проклятие. После первого ответа радио больше не трогай.</p>
+      </div>
+    </article>
+
+    <article class="card" id="мюлинг-myling" data-en="Myling" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/e/e0/Myling_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114531" alt="Мюлинг">
+        </figure>
+        <div>
+          <h3>Мюлинг</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>УФ</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>На охоте шаги и голос слышно только с 12 м вместо 20.</li>
+            <li>Вне охоты чаще издаёт звуки в направленный микрофон и рекордер.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Брось включённый фонарик рядом с укрытием: он уже мигает, а шагов почти не слышно.</li>
+            <li>Два звука в рекордере с перерывом меньше 80 секунд.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="обакэ-obake" data-en="Obake" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/7/7e/Obake_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114533" alt="Обакэ">
+        </figure>
+        <div>
+          <h3>Обакэ</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li class="always" title="Есть всегда, даже если улик выдают меньше">УФ</li>
+            <li>Огонёк</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>В 25% случаев не оставляет отпечатков.</li>
+            <li>Иногда оставляет особый отпечаток.</li>
+            <li>Может вдвое сократить жизнь всех отпечатков.</li>
+            <li>На охоте на миг меняет облик.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Особый отпечаток: шесть пальцев вместо пяти или два на выключателе вместо одного.</li>
+            <li>Облик мигнул на другой во время охоты. Удобно смотреть через камеру: на экране будет подпись.</li>
+            <li>Одну дверь тронул с отпечатком, другую без.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="обамбо-obambo" data-en="Obambo" data-hunt="10% спокоен / 65% агрессивен">
+      <div class="file">
+        <figure class="photo"><span>О</span></figure>
+        <div>
+          <h3>Обамбо</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>УФ</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:10%"></i>
+              <i style="width:65%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 10% в спокойной фазе, с 65% в агрессивной</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Начинает спокойным, через минуту после входа меняет фазу, дальше каждые 2 минуты.</li>
+            <li>Спокойный: 1,45 м/с. Агрессивный: 1,96 м/с, часто трогает вещи.</li>
+            <li>Охота, начатая в агрессии, на 20% короче.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Чёткие периоды: то шумит, то затих.</li>
+            <li>Сменил скорость посреди охоты без причины.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#близнецы-the-twins">Близнецы</a> скорость посреди охоты не меняют. <a href="#тайэ-thaye">Тайэ</a> только замедляется и не разгоняется в погоне.</p>
+      </div>
+    </article>
+
+    <article class="card" id="они-oni" data-en="Oni" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/8/86/Oni_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114533" alt="Они">
+        </figure>
+        <div>
+          <h3>Они</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Лазер</li>
+            <li>Минус</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Активнее, когда игроки рядом.</li>
+            <li>Вне охоты чаще показывается целиком. Если при этом дойдёт до тебя, отнимет 20% рассудка вместо 10%.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>На охоте мигает реже других, его видно почти всё время.</li>
+            <li>Прилетел туманный шар с шипением — не Они.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="онрё-onryo" data-en="Onryo" data-hunt="60% / 40% у огня / любой после 3 задутых огней">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/f/f3/Onryo_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114534" alt="Онрё">
+        </figure>
+        <div>
+          <h3>Онрё</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Минус</li>
+            <li>Огонёк</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:40%"></i>
+              <i style="width:60%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 60%, у огня с 40%, после каждого третьего задутого огня при любом рассудке</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Огонь в радиусе 4 м срывает охоту: Онрё задувает его вместо нападения.</li>
+            <li>Чем больше погибших, тем чаще задувает огонь.</li>
+            <li>Сам огонь не зажигает.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Поставь светильник вплотную к распятию. Распятие сгорело, а огонь горит — не Онрё.</li>
+            <li>Огонь погас раньше, чем через 20 секунд после розжига.</li>
+            <li>Задул третий огонь и сразу попытался начать охоту.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#мимик-the-mimic">Мимик</a> даёт те же улики. Проверь УФ: есть — это Мимик.</p>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> ставь несколько светильников и сразу зажигай погасшие.</p>
+      </div>
+    </article>
+
+    <article class="card" id="полтергейст-poltergeist" data-en="Poltergeist" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/1/10/Poltergeist_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114536" alt="Полтергейст">
+        </figure>
+        <div>
+          <h3>Полтергейст</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>УФ</li>
+            <li>Блокнот</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Кидает вещи чаще и сильнее других.</li>
+            <li>Может швырнуть всё вокруг разом: −2% рассудка за каждый предмет.</li>
+            <li>На охоте кидает предмет каждые полсекунды.</li>
+            <li>В пустой комнате бесполезен.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Разложи по комнате несколько кучек вещей: разлетятся сразу несколько.</li>
+            <li>Вещи летят при включённом свете.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> вынеси вещи из комнаты.</p>
+      </div>
+    </article>
+
+    <article class="card" id="райдзю-raiju" data-en="Raiju" data-hunt="50% / 65% у электроники">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/a/aa/Raiju_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114537" alt="Райдзю">
+        </figure>
+        <div>
+          <h3>Райдзю</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Лазер</li>
+            <li>Огонёк</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+              <i style="width:65%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%, рядом с включённой электроникой с 65%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Рядом с включённой электроникой бежит 2,5 м/с. Радиус: 6 м на малых картах, 8 м на средних, 10 м на больших.</li>
+            <li>Электроника мигает уже с 15 м.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Положи включённый прибор у укрытия, остальное выключи: рядом с прибором шаги резко ускорятся.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> выключай приборы. Не бросай включённое за собой.</p>
+      </div>
+    </article>
+
+    <article class="card" id="ревенант-revenant" data-en="Revenant" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/1/16/Revenant_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114538" alt="Ревенант">
+        </figure>
+        <div>
+          <h3>Ревенант</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Минус</li>
+            <li>Огонёк</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Пока никого не нашёл, ползёт (1 м/с). Заметил — несётся (3 м/с).</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Очень редкие шаги, пока все прячутся, и резкий рывок при виде игрока.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> прячься сразу, убежать не выйдет. Попался — благовоние или чёрная соль.</p>
+      </div>
+    </article>
+
+    <article class="card" id="тайэ-thaye" data-en="Thaye" data-hunt="от 75% до 15% с возрастом">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/6/6a/Thaye_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114544" alt="Тайэ">
+        </figure>
+        <div>
+          <h3>Тайэ</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>Огонёк</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:15%"></i>
+              <i style="width:75%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 75% в начале, с каждым «годом» на 6% ниже, до 15%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Молодой: 2,75 м/с и очень активен. Старый: 1 м/с и почти тихий.</li>
+            <li>Стареет раз в 1–2 минуты, если рядом есть игроки.</li>
+            <li>В погоне не разгоняется.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Сначала бешеная активность, потом всё тише и медленнее.</li>
+            <li>Доска Уиджи: возраст растёт, если спросить дважды.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> сразу найди укрытия. Посиди рядом с ним подольше, и он ослабнет.</p>
+      </div>
+    </article>
+
+    <article class="card" id="тень-shade" data-en="Shade" data-hunt="35%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/f/ff/Shade_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114541" alt="Тень">
+        </figure>
+        <div>
+          <h3>Тень</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>ЭМП 5</li>
+            <li>Минус</li>
+            <li>Блокнот</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:35%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 35%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Пока в его комнате есть игрок, ничего не трогает и охоту не начинает.</li>
+            <li>При высоком рассудке почти не устраивает явлений.</li>
+            <li>Чаще показывается чёрным силуэтом или туманным шаром.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Очень тихий, оживает, когда все вышли.</li>
+            <li>Низкий рассудок, вы стоите в его комнате, а охоты нет.</li>
+            <li>Начал охоту в одной комнате с игроком — не Тень.</li>
+            <li>Спел во время явления — не Тень.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="sound">
+        <strong>Послушать пение:</strong>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/22/Female_singing_event.mp3/revision/latest?cb=20240308222529">женское</button>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/22/Male_singing_event.mp3/revision/latest?cb=20240308222438">мужское</button>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> улики собирай так: поставь приборы и выйди.</p>
+      </div>
+    </article>
+
+    <article class="card" id="фантом-phantom" data-en="Phantom" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/2/27/Phantom_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114535" alt="Фантом">
+        </figure>
+        <div>
+          <h3>Фантом</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>УФ</li>
+            <li>Радио</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>На охоте почти невидим: исчезает на 1–2 секунды.</li>
+            <li>Рядом с ним во время явления или охоты рассудок быстро падает.</li>
+            <li>Вне охоты идёт к случайному игроку пешком (не телепортируется) и оставляет рядом ЭМП 2 на уровне головы.</li>
+            <li>Пропадает, если его сфотографировать.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Сними его в лазере или во время явления: исчезнет, на фото его не будет.</li>
+            <li>На охоте мигает очень редко.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> кругами не води, ориентируйся на шаги. Благовоние жги чуть раньше обычного.</p>
+      </div>
+    </article>
+
+    <article class="card" id="ханту-hantu" data-en="Hantu" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/e/e0/Hantu_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114526" alt="Ханту">
+        </figure>
+        <div>
+          <h3>Ханту</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>УФ</li>
+            <li class="always" title="Есть всегда, даже если улик выдают меньше">Минус</li>
+            <li>Огонёк</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>Чем холоднее комната, тем он быстрее: от 1,4 м/с (15 °C и выше) до 2,7 м/с (0 °C и ниже).</li>
+            <li>В погоне не разгоняется.</li>
+            <li>Не может включить щиток, а выключает его вдвое чаще других.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>На охоте при выключенном щитке у головы виден морозный пар.</li>
+            <li>Темп шагов резко меняется между тёплыми и холодными комнатами.</li>
+            <li>Призрак сам включил щиток — не Ханту.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Не спутать:</strong> <a href="#мимик-the-mimic">Мимик</a> даёт те же улики. Проверь радиоприёмник: ответил — это Мимик.</p>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> держи щиток включённым и уходи из холодной комнаты в начале охоты.</p>
+      </div>
+    </article>
+
+    <article class="card" id="юрэй-yurei" data-en="Yurei" data-hunt="50%">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/3/31/Yurei_Discovered.jpg/revision/latest/scale-to-width-down/320?cb=20231115114551" alt="Юрэй">
+        </figure>
+        <div>
+          <h3>Юрэй</h3>
+          <ul class="stamps" aria-label="Улики">
+            <li>Лазер</li>
+            <li>Минус</li>
+            <li>Огонёк</li>
+          </ul>
+          <div class="meter">
+            <div class="meter-bar" aria-hidden="true">
+              <i style="width:50%"></i>
+            </div>
+            <p><strong>Охота:</strong> с 50%</p>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block">
+          <h4>Особенности</h4>
+          <ul>
+            <li>С силой захлопывает дверь и отнимает 15% рассудка у всех в 7,5 м.</li>
+            <li>Двери открывает и закрывает только полностью.</li>
+            <li>После благовония 90 секунд не выходит из своей комнаты.</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h4>Как определить</h4>
+          <ul>
+            <li>Дверь резко захлопнулась вне охоты.</li>
+            <li>Движущуюся дверь нельзя остановить рукой.</li>
+            <li>Дверь приоткрылась наполовину — не Юрэй.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <p><strong>Как выжить:</strong> держи двери в его комнате закрытыми: захлопнуть он может только открытую.</p>
+      </div>
+    </article>
+  </section>
+
+  <section id="p-hunt" role="tabpanel" aria-labelledby="t-hunt" hidden>
+    <div class="tools">
+      <h2>Таймеры</h2>
+      <label><input type="checkbox" id="beep" checked autocomplete="off"> Сигнал при смене этапа</label>
+    </div>
+    <div class="timers" id="timers"></div>
+    <template id="timer-template">
+      <div class="timer">
+        <h3></h3>
+        <output role="timer">0:00</output>
+        <p></p>
+        <ol class="stages"></ol>
+        <div class="buttons">
+          <button class="main start">Старт</button>
+          <button class="plain stop" disabled>Стоп</button>
+        </div>
+      </div>
+    </template>
+    <div class="tools">
+      <h2>Скорость по шагам</h2>
+      <label>Сложность
+        <select id="difficulty" autocomplete="off">
+          <option value="100">Любитель</option>
+          <option value="100" selected>Обычная</option>
+          <option value="100">Профессионал</option>
+          <option value="100">Кошмар</option>
+          <option value="100">Безумие</option>
+          <option value="150">Апокалипсис</option>
+          <option value="">Своя</option>
+        </select>
+      </label>
+      <label>Скорость призраков
+        <select id="pace" disabled autocomplete="off">
+          <option value="50">50%</option>
+          <option value="75">75%</option>
+          <option value="100" selected>100%</option>
+          <option value="125">125%</option>
+          <option value="150">150%</option>
+        </select>
+      </label>
+      <div class="seg" role="group" aria-label="Видит ли призрак игрока" id="kind">
+        <button data-kind="base" aria-pressed="true">Не видит тебя</button>
+        <button data-kind="chase" aria-pressed="false">Гонится</button>
+      </div>
+    </div>
+    <div class="meter-box">
+      <div class="pad">
+        <button id="tap" title="Клавиша T"><b id="speed"></b><span id="tempo"></span></button>
+        <button class="plain" id="tap-reset" disabled>Начать заново</button>
+      </div>
+      <div>
+        <p id="speed-title" aria-live="polite"></p>
+        <div class="pace" id="speed-ghosts"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-items" role="tabpanel" aria-labelledby="t-items" hidden>
+    <h2>Предметы</h2>
+    <h2 class="group">Для улик</h2>
+
+    <article class="card item" id="детектор-эмп-emf-reader" data-en="EMF Reader">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/1/1d/EMF090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153119" alt="Детектор ЭМП">
+        </figure>
+        <div>
+          <h3>Детектор ЭМП</h3>
+          <p><strong>Зачем:</strong> находит следы активности и улику «ЭМП 5».</p>
+          <p><strong>Цена:</strong> $45, максимум 2, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Включи и поднеси туда, где призрак что-то тронул. След держится 20 секунд.</li>
+          <li>Смотри уровень: 2 — тронул предмет, 3 — бросил, 4 — показался, 5 — <strong>улика</strong>.</li>
+          <li>Пятёрка выпадает с шансом 33% каждый раз, когда призрак что-то тронул, поэтому проверяй несколько раз.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Радиус</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>1,7 м</td><td>стрелка, неточный</td></tr>
+            <tr><td>II</td><td>18</td><td>2 м</td><td>5 лампочек и звук</td></tr>
+            <tr><td>III</td><td>46</td><td>3,5 м</td><td>экран: до 3 следов, расстояние и направление</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Осторожно:</strong> на охоте выключай, он приманивает призрака.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="радиоприёмник-spirit-box" data-en="Spirit Box">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/a/ae/SpiritBox090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153548" alt="Радиоприёмник">
+        </figure>
+        <div>
+          <h3>Радиоприёмник</h3>
+          <p><strong>Зачем:</strong> улика «Радиоприёмник», если призрак ответил.</p>
+          <p><strong>Цена:</strong> $50, максимум 2, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Зайди в комнату призрака и выключи в ней свет.</li>
+          <li>Включи прибор и спроси: «Где ты?», «Сколько тебе лет?», «Ты дружелюбный?». Можно выбрать вопрос в меню вместо голоса.</li>
+          <li>Значок призрака или белый свет — ответ, <strong>улика</strong>. Крестик или красный — ответа нет.</li>
+          <li>Молчит — смени место или останься один: некоторые отвечают только одиночкам.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Радиус</th><th>Шанс ответа</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>3 м</td><td>60%</td></tr>
+            <tr><td>II</td><td>23</td><td>4 м</td><td>70%</td></tr>
+            <tr><td>III</td><td>46</td><td>5 м</td><td>80%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="блокнот-ghost-writing-book" data-en="Ghost Writing Book">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/a/a2/WritingBook090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153748" alt="Блокнот">
+        </figure>
+        <div>
+          <h3>Блокнот</h3>
+          <p><strong>Зачем:</strong> улика «Записи в блокноте».</p>
+          <p><strong>Цена:</strong> $40, максимум 2, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Положи раскрытым в комнате призрака и подожди. Попытки идут раз в 45–89 секунд.</li>
+          <li>Появились каракули или рисунок — <strong>улика</strong>.</li>
+          <li>Призрак швырнул блокнот — этой улики у него нет (или её скрыла сложность).</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Радиус</th><th>Шанс записи</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>3 м</td><td>51%</td></tr>
+            <tr><td>II</td><td>23</td><td>4 м</td><td>67%</td></tr>
+            <tr><td>III</td><td>55</td><td>5 м</td><td>76%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="термометр-thermometer" data-en="Thermometer">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/1/1c/Thermometer090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153607" alt="Термометр">
+        </figure>
+        <div>
+          <h3>Термометр</h3>
+          <p><strong>Зачем:</strong> находит комнату призрака (она холоднее) и улику «Минусовая температура».</p>
+          <p><strong>Цена:</strong> $30, максимум 2, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Обойди комнаты и найди самую холодную.</li>
+          <li>Улика — ниже 1 °C на II и III уровне, ниже 0 °C на I.</li>
+          <li>Пар изо рта уликой не считается.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>очень медленный, зато не электронный и не приманивает</td></tr>
+            <tr><td>II</td><td>27</td><td>зажми кнопку, замер раз в 2,5 с</td></tr>
+            <tr><td>III</td><td>65</td><td>замер раз в 1,5 с, точнее</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="ультрафиолетовый-свет-uv-light" data-en="UV Light">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/0/0b/UV090_T2.png/revision/latest/scale-to-width-down/320?cb=20230822153654" alt="Ультрафиолетовый свет">
+        </figure>
+        <div>
+          <h3>Ультрафиолетовый свет</h3>
+          <p><strong>Зачем:</strong> показывает отпечатки и следы, улика «Ультрафиолет».</p>
+          <p><strong>Цена:</strong> $35, максимум 2, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Посвети на дверь, выключатель или окно сразу после того, как призрак их тронул. Отпечаток живёт 2 минуты, на «Безумии» — 1.</li>
+          <li>Двери никто не трогает — рассыпь соль и посвети на пол после того, как в неё наступили.</li>
+          <li>Подержи луч на отпечатке, и он сам посветится ещё до 5 секунд, хватит на фото.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th><th>Зарядка отпечатка</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>фонарик, узкий луч</td><td>5 с</td></tr>
+            <tr><td>II</td><td>18</td><td>светящаяся палочка: можно бросить на пол, не приманивает</td><td>2,5 с</td></tr>
+            <tr><td>III</td><td>46</td><td>фонарик, широкий луч</td><td>1,5 с</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="соль-salt" data-en="Salt">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/6/60/Salt090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153506" alt="Соль">
+        </figure>
+        <div>
+          <h3>Соль</h3>
+          <p><strong>Зачем:</strong> показывает, где ходит призрак, и помогает найти следы под УФ.</p>
+          <p><strong>Цена:</strong> $15, максимум 3, с 8 ур., расходуется.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Насыпь в дверях и на поворотах.</li>
+          <li>Призрак наступил — свети УФ на пол рядом. Следы живут 10–15 секунд.</li>
+          <li>Прошёл и не наступил — возможно, <a href="#мираж-wraith">Мираж</a> или <a href="#галлу-gallu">Галлу</a> в ярости.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Кучек</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>8</td><td>2</td><td>маленькая кучка</td></tr>
+            <tr><td>II</td><td>39</td><td>3</td><td>длинная полоса</td></tr>
+            <tr><td>III</td><td>65</td><td>3</td><td>чёрная: на охоте вдвое замедляет на 2 с, вне охоты разворачивает призрака</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="видеокамера-video-camera" data-en="Video Camera">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/d/d4/VideoCamera090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153721" alt="Видеокамера">
+        </figure>
+        <div>
+          <h3>Видеокамера</h3>
+          <p><strong>Зачем:</strong> улика «Призрачный огонёк», запись видео за деньги, наблюдение из фургона.</p>
+          <p><strong>Цена:</strong> $50, максимум 4, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Выключи свет в комнате и включи ночное видение.</li>
+          <li>Ищи маленькую светящуюся точку, которая плывёт по комнате, — <strong>улика</strong>.</li>
+          <li>Можно оставить камеру в комнате и смотреть с компьютера в фургоне.</li>
+          <li>Для видео зажми кнопку использования. В журнал идут 5 видео.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>плохая картинка, сильные помехи</td></tr>
+            <tr><td>II</td><td>27</td><td>картинка лучше, помех меньше</td></tr>
+            <tr><td>III</td><td>49</td><td>лучшая картинка, помех почти нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="лазерный-проектор-dots-projector" data-en="D.O.T.S. Projector">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/0/08/DOTS090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153100" alt="Лазерный проектор">
+        </figure>
+        <div>
+          <h3>Лазерный проектор</h3>
+          <p><strong>Зачем:</strong> улика «Лазерный проектор»: в сетке виден бегущий силуэт.</p>
+          <p><strong>Цена:</strong> $65, максимум 2, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Поставь в комнате призрака и выключи свет.</li>
+          <li>Жди зелёный силуэт, он мелькает на пару секунд. Через камеру с ночным видением видно лучше.</li>
+          <li>Не видно — выйди и смотри через камеру: возможно, это <a href="#горё-goryo">Горё</a>.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>ручной, узкий луч</td></tr>
+            <tr><td>II</td><td>27</td><td>ставится на поверхность, светит вокруг на 2,5 м</td></tr>
+            <tr><td>III</td><td>49</td><td>широкий луч на 7 м, сам поворачивается</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <h2 class="group">Для защиты</h2>
+
+    <article class="card item" id="распятие-crucifix" data-en="Crucifix">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/1/11/Crucifix090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153036" alt="Распятие">
+        </figure>
+        <div>
+          <h3>Распятие</h3>
+          <p><strong>Зачем:</strong> не даёт призраку начать охоту.</p>
+          <p><strong>Цена:</strong> $30, максимум 2, с 7 ур., расходуется.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Положи на пол в комнате призрака до того, как рассудок упадёт.</li>
+          <li>Стены не мешают, но нужен тот же этаж.</li>
+          <li>Проверяй, не сгорело ли.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Радиус</th><th>Зарядов</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>7</td><td>3 м</td><td>1</td></tr>
+            <tr><td>II</td><td>34</td><td>4 м</td><td>2</td></tr>
+            <tr><td>III</td><td>80</td><td>5 м</td><td>2, целое может остановить и проклятую охоту</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Осторожно:</strong> уже начавшуюся охоту не остановит.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="благовоние-incense" data-en="Incense">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/a/ae/Incense090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153317" alt="Благовоние">
+        </figure>
+        <div>
+          <h3>Благовоние</h3>
+          <p><strong>Зачем:</strong> спасает на охоте и откладывает следующую.</p>
+          <p><strong>Цена:</strong> $15, максимум 4, с 14 ур. Нужна зажигалка.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ul>
+          <li><strong>На охоте:</strong> зажги, когда призрак близко. 5 секунд он не видит тебя и не может убить: уходи и прячься. Второе благовоние ослепит его заново. Следующую охоту это тоже откладывает.</li>
+          <li><strong>Вне охоты:</strong> зажги рядом с призраком, и 90 секунд он не начнёт охоту. Повторять до конца этого срока бесполезно.</li>
+          <li>Время одинаковое для всех уровней, растёт только радиус.</li>
+        </ul>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Радиус</th><th>На охоте</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>14</td><td>3 м</td><td>ослепляет</td></tr>
+            <tr><td>II</td><td>37</td><td>4 м</td><td>ослепляет и замедляет вдвое</td></tr>
+            <tr><td>III</td><td>80</td><td>5 м</td><td>ослепляет и останавливает, не расходуется насовсем</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Исключения:</strong> <a href="#демон-demon">Демон</a> — 60 с, <a href="#дух-spirit">Дух</a> — 180 с, <a href="#морой-moroi">Морой</a> ослеплён 7 с, <a href="#галлу-gallu">Галлу</a> злится.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="успокоительное-sanity-medication" data-en="Sanity Medication">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/1/1e/Med090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153336" alt="Успокоительное">
+        </figure>
+        <div>
+          <h3>Успокоительное</h3>
+          <p><strong>Зачем:</strong> возвращает рассудок.</p>
+          <p><strong>Цена:</strong> $20, максимум 4, с 14 ур., расходуется.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ul>
+          <li>Пей, когда рассудок ниже 95%.</li>
+          <li>Возвращает: «Любитель» 40%, «Обычная» 35%, «Профессионал» 30%, «Кошмар» 25%, «Безумие» 20%.</li>
+          <li>Снимает проклятие <a href="#морой-moroi">Мороя</a>.</li>
+        </ul>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>14</td><td>действует 20 с</td></tr>
+            <tr><td>II</td><td>39</td><td>действует 10 с</td></tr>
+            <tr><td>III</td><td>75</td><td>действует 10 с и даёт 10 с бега без усталости</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="светильник-firelight" data-en="Firelight">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/3/37/FireLight090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153139" alt="Светильник">
+        </figure>
+        <div>
+          <h3>Светильник</h3>
+          <p><strong>Зачем:</strong> замедляет потерю рассудка в темноте. Против <a href="#онрё-onryo">Онрё</a> срывает охоту.</p>
+          <p><strong>Цена:</strong> $15, максимум 4, с 12 ур. Нужна зажигалка.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Зажги. I уровень держи в руке, рядом с II и III достаточно стоять в 2 м.</li>
+          <li>Призрак может его задуть, это тоже знак, что он рядом.</li>
+          <li>Не электроника: на охоте не приманивает.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Горит</th><th>Потеря рассудка</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>12</td><td>5 мин</td><td>−33%</td></tr>
+            <tr><td>II</td><td>37</td><td>10 мин</td><td>−50%</td></tr>
+            <tr><td>III</td><td>75</td><td>весь контракт, не гаснет под дождём</td><td>−66%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="зажигалка-igniter" data-en="Igniter">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/0/00/Igniter090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153300" alt="Зажигалка">
+        </figure>
+        <div>
+          <h3>Зажигалка</h3>
+          <p><strong>Зачем:</strong> зажигает благовония, светильники и круг призыва.</p>
+          <p><strong>Цена:</strong> $10, максимум 4, с 12 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ul>
+          <li>Просто носи с собой: у неё отдельный слот. Благовоние в руке зажжётся само по кнопке использования.</li>
+        </ul>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Хватает</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>12</td><td>10 спичек по 10 с</td></tr>
+            <tr><td>II</td><td>37</td><td>5 мин</td></tr>
+            <tr><td>III</td><td>52</td><td>10 мин, работает под дождём</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <h2 class="group">Для поиска и съёмки</h2>
+
+    <article class="card item" id="датчик-движения-motion-sensor" data-en="Motion Sensor">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/5/52/MotionSensor090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153355" alt="Датчик движения">
+        </figure>
+        <div>
+          <h3>Датчик движения</h3>
+          <p><strong>Зачем:</strong> показывает, где проходит призрак.</p>
+          <p><strong>Цена:</strong> $100, максимум 4, с 3 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Поставь в дверях или на пути призрака.</li>
+          <li>Сработал — мигнёт сам и загорится зелёным на карте в фургоне.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>3</td><td>луч 1,5 м, реагирует и на игроков</td></tr>
+            <tr><td>II</td><td>42</td><td>луч или конус, пищит, показывает направление</td></tr>
+            <tr><td>III</td><td>70</td><td>круг 1,5 м на полу, реагирует только на призрака</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="датчик-звука-sound-sensor" data-en="Sound Sensor">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/4/4d/SoundSensor090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153530" alt="Датчик звука">
+        </figure>
+        <div>
+          <h3>Датчик звука</h3>
+          <p><strong>Зачем:</strong> помогает найти комнату призрака по звуку, удобно на больших картах.</p>
+          <p><strong>Цена:</strong> $80, максимум 4, с 10 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Поставь между несколькими комнатами.</li>
+          <li>Следи за монитором и картой в фургоне. Радиус меняется там же.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Радиус</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>10</td><td>5 или 10 м</td></tr>
+            <tr><td>II</td><td>32</td><td>5, 10 или 15 м</td></tr>
+            <tr><td>III</td><td>52</td><td>до 15 м, можно направить вперёд или в стороны</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="направленный-микрофон-parabolic-microphone" data-en="Parabolic Microphone">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/c/c1/Parabolic090_T1.png/revision/latest/scale-to-width-down/320?cb=20241127123220" alt="Направленный микрофон">
+        </figure>
+        <div>
+          <h3>Направленный микрофон</h3>
+          <p><strong>Зачем:</strong> слышит призрака издалека и сквозь стены.</p>
+          <p><strong>Цена:</strong> $50, максимум 2, с 5 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Включи внутри здания и медленно поворачивайся: слышно то, что перед тобой.</li>
+          <li>Крик — это <a href="#банши-banshee">Банши</a>.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Дальность</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>5</td><td>20 м</td><td>только звук</td></tr>
+            <tr><td>II</td><td>32</td><td>30 м</td><td>экран с громкостью</td></tr>
+            <tr><td>III</td><td>70</td><td>30 м</td><td>показывает, где источник; слышит соседние этажи</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Осторожно:</strong> <a href="#морой-moroi">Морой</a> через него проклинает.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="звуковой-рекордер-sound-recorder" data-en="Sound Recorder">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/0/01/SoundRecorder_T1.png/revision/latest/scale-to-width-down/320?cb=20250704191450" alt="Звуковой рекордер">
+        </figure>
+        <div>
+          <h3>Звуковой рекордер</h3>
+          <p><strong>Зачем:</strong> записывает звуки призрака за деньги и опыт. В журнал идут 3 записи.</p>
+          <p><strong>Цена:</strong> $30, максимум 2, с 4 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Включи и иди туда, где растёт шкала.</li>
+          <li>Шкала полная — зажми кнопку использования.</li>
+          <li>Пиши разное: повтор даёт только 20% награды.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Слышит</th><th>Пишет</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>4</td><td>5 м</td><td>1 м</td></tr>
+            <tr><td>II</td><td>39</td><td>6,5 м</td><td>1,5 м</td></tr>
+            <tr><td>III</td><td>60</td><td>7,5 м</td><td>2 м, показывает направление</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Осторожно:</strong> запись при <a href="#морой-moroi">Морое</a> проклинает.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="фотокамера-photo-camera" data-en="Photo Camera">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/5/59/PhotoCamera090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153435" alt="Фотокамера">
+        </figure>
+        <div>
+          <h3>Фотокамера</h3>
+          <p><strong>Зачем:</strong> фото за деньги и задания. В журнал идут 5 фото.</p>
+          <p><strong>Цена:</strong> $40, максимум 3, с 2 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Снимай призрака (до 5,9 м), улики, отпечатки, сгоревшее распятие, проклятые предметы (до 3,5 м).</li>
+          <li>Жди зелёный огонёк или рамку на экране. Жёлтый огонёк или бледная рамка — повтор, 20% награды.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Пауза между фото</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>2</td><td>3 с</td></tr>
+            <tr><td>II</td><td>23</td><td>2 с, есть экран</td></tr>
+            <tr><td>III</td><td>55</td><td>1 с, меньше помех</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="лозоходные-рамки-dowsing-rods" data-en="Dowsing Rods">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/0/0c/DowsingRods_T1.png/revision/latest/scale-to-width-down/320?cb=20261124181224" alt="Лозоходные рамки">
+        </figure>
+        <div>
+          <h3>Лозоходные рамки</h3>
+          <p><strong>Зачем:</strong> помогают найти кость.</p>
+          <p><strong>Цена:</strong> $60, максимум 2, с 45 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Возьми в руки, стой на месте и поворачивайся.</li>
+          <li>Рамки скрестились — кость в той стороне. Скрещены при любом повороте — ты совсем рядом.</li>
+          <li>На охоте указывают на призрака, а не на кость.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Дальность</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>45</td><td>10 м</td><td>—</td></tr>
+            <tr><td>II</td><td>60</td><td>15 м</td><td>наклоном показывают этаж</td></tr>
+            <tr><td>III</td><td>75</td><td>20 м</td><td>показывают этаж, работают на ходу</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <h2 class="group">Вспомогательные</h2>
+
+    <article class="card item" id="фонарик-flashlight" data-en="Flashlight">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/4/43/Flash090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153200" alt="Фонарик">
+        </figure>
+        <div>
+          <h3>Фонарик</h3>
+          <p><strong>Зачем:</strong> светит. На охоте мигает, если призрак ближе 10 м.</p>
+          <p><strong>Цена:</strong> $30, максимум 4, есть в стартовом наборе.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ul>
+          <li>Работает вместе с предметом в другой руке. На охоте выключай, он приманивает призрака.</li>
+        </ul>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>сразу</td><td>тусклый</td></tr>
+            <tr><td>II</td><td>18</td><td>ярче, луч узкий</td></tr>
+            <tr><td>III</td><td>34</td><td>яркий и широкий</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card item" id="крепление-на-голову-head-gear" data-en="Head Gear">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/b/b8/HeadGear090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153239" alt="Крепление на голову">
+        </figure>
+        <div>
+          <h3>Крепление на голову</h3>
+          <p><strong>Зачем:</strong> освобождает руки, каждый уровень — отдельное устройство.</p>
+          <p><strong>Цена:</strong> $60, максимум 4, с 13 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ul>
+          <li>Возьми, и оно наденется. Слот не занимает. Включение: удерживай дополнительную кнопку пару секунд.</li>
+        </ul>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Что это</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>13</td><td>камера: напарник в фургоне видит твоими глазами и может заметить огонёк</td></tr>
+            <tr><td>II</td><td>42</td><td>налобный фонарь</td></tr>
+            <tr><td>III</td><td>80</td><td>очки ночного видения; огонёк в них не виден</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Осторожно:</strong> включённое приманивает призрака на охоте.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="штатив-tripod" data-en="Tripod">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/b/bd/Tripod090_T1.png/revision/latest/scale-to-width-down/320?cb=20230822153630" alt="Штатив">
+        </figure>
+        <div>
+          <h3>Штатив</h3>
+          <p><strong>Зачем:</strong> держит видеокамеру там, где её некуда поставить.</p>
+          <p><strong>Цена:</strong> $25, максимум 4, с 9 ур.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Поставь камеру на штатив и неси всё вместе. В инвентарь не убирается.</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Уровень</th><th>Ур. игрока</th><th>Отличие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>I</td><td>9</td><td>легко падает</td></tr>
+            <tr><td>II</td><td>34</td><td>камеру можно поворачивать из фургона</td></tr>
+            <tr><td>III</td><td>60</td><td>то же, самый устойчивый</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="p-cursed" role="tabpanel" aria-labelledby="t-cursed" hidden>
+    <h2>Проклятые предметы</h2>
+    <p class="lead">На карте лежит один случайный предмет из семи, на «Безумии» по умолчанию ни одного. Они помогают, но отнимают рассудок и могут начать <strong>проклятую охоту</strong>. Она идёт при любом рассудке, остановить её может только целое распятие III уровня.</p>
+    <p class="lead"><strong>Перед использованием:</strong> найди укрытие и держи благовоние.</p>
+
+    <article class="card item" id="доска-уиджи-ouija-board" data-en="Ouija Board">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/2/2f/Ouija_Board_New.png/revision/latest/scale-to-width-down/320?cb=20211210172553" alt="Доска Уиджи">
+        </figure>
+        <div>
+          <h3>Доска Уиджи</h3>
+          <p><strong>Зачем:</strong> отвечает на вопросы.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Активируй и задай вопрос.</li>
+          <li>Закончил — обязательно скажи «До свидания».</li>
+        </ol>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Вопрос</th><th>Цена</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Где ты? (комната, где призрак сейчас)</td><td>50% рассудка</td></tr>
+            <tr><td>Где кость? Ты рядом? Сколько нас в комнате? Ты отвечаешь всем?</td><td>20%</td></tr>
+            <tr><td>Сколько тебе лет? Как ты умер? Какой у меня рассудок?</td><td>5%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><strong>Охота начнётся, если:</strong> рассудка не хватает на вопрос, все отошли от активной доски на 5 м, кто-то сказал «Прятки».</p>
+      </div>
+    </article>
+
+    <article class="card item" id="зачарованное-зеркало-haunted-mirror" data-en="Haunted Mirror">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/7/7b/Cursed_Mirror.jpg/revision/latest/scale-to-width-down/320?cb=20220303041525" alt="Зачарованное зеркало">
+        </figure>
+        <div>
+          <h3>Зачарованное зеркало</h3>
+          <p><strong>Зачем:</strong> показывает любимую комнату призрака.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Посмотри пару секунд, запомни комнату и опусти.</li>
+          <li>Цена: 7,5% рассудка в секунду, но не меньше 20% за раз.</li>
+        </ol>
+      </div>
+      <div class="note">
+        <p><strong>Охота начнётся, если:</strong> рассудок упал до 0% или был ниже 20% при включении.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="музыкальная-шкатулка-music-box" data-en="Music Box">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/5/5f/Music_box_display.jpg/revision/latest/scale-to-width-down/320?cb=20230131144318" alt="Музыкальная шкатулка">
+        </figure>
+        <div>
+          <h3>Музыкальная шкатулка</h3>
+          <p><strong>Зачем:</strong> призрак подпевает и выдаёт, где он. Одноразовая.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Включи и иди на голос.</li>
+          <li>Ближе 5 м призрак появится и пойдёт к шкатулке: можно сфотографировать.</li>
+          <li>Поставь шкатулку на пол, не бросай, и уходи.</li>
+          <li>Цена: 2,6% рассудка в секунду всем в 3 м.</li>
+        </ol>
+      </div>
+      <div class="sound">
+        <strong>Послушать:</strong>
+        <button class="play" data-src="https://static.wikia.nocookie.net/phasmophobia/images/2/2e/Adrift.ogg/revision/latest?cb=20211212223739">мелодия шкатулки</button>
+      </div>
+      <div class="note">
+        <p><strong>Охота начнётся, если:</strong> призрак дошёл до шкатулки или идёт к ней дольше 5 с, шкатулку бросили, рассудок упал до 0%.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="карты-таро-tarot-cards" data-en="Tarot Cards">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/a/a7/Tarot_Cards.png/revision/latest/scale-to-width-down/320?cb=20211210181436" alt="Карты Таро">
+        </figure>
+        <div>
+          <h3>Карты Таро</h3>
+          <p><strong>Зачем:</strong> 10 карт со случайным эффектом. Тяни по одной внутри здания, не во время охоты.</p>
+        </div>
+      </div>
+      <ul class="tarot">
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/b/b1/%21TheTower.png/revision/latest/scale-to-width-down/240?cb=20240601152900" alt="">
+          <div><strong>Башня</strong> <span>20%</span></div>
+          <p>Удваивает активность на 20 с</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/c/cb/%21WheelOfFortune.png/revision/latest/scale-to-width-down/240?cb=20240601152942" alt="">
+          <div><strong>Колесо Фортуны</strong> <span>20%</span></div>
+          <p>Зелёная: +25% рассудка, красная: −25%</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/f/fa/%21TheFool.png/revision/latest/scale-to-width-down/240?cb=20240601153010" alt="">
+          <div><strong>Шут</strong> <span>17%</span></div>
+          <p>Ничего; сначала притворяется другой картой</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/8/8b/%21TheDevil.png/revision/latest/scale-to-width-down/240?cb=20240601153044" alt="">
+          <div><strong>Дьявол</strong> <span>10%</span></div>
+          <p>Явление призрака</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/b/b4/%21Death.png/revision/latest/scale-to-width-down/240?cb=20240601153123" alt="">
+          <div><strong>Смерть</strong> <span>10%</span></div>
+          <p>Проклятая охота</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/9/9e/%21TheHermit.png/revision/latest/scale-to-width-down/240?cb=20240601153211" alt="">
+          <div><strong>Отшельник</strong> <span>10%</span></div>
+          <p>Запирает призрака в его комнате на 90 с (охотиться может)</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/e/ea/%21TheSun.png/revision/latest/scale-to-width-down/240?cb=20240601153242" alt="">
+          <div><strong>Солнце</strong> <span>5%</span></div>
+          <p>Рассудок 100%</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/c/c1/%21TheMoon.png/revision/latest/scale-to-width-down/240?cb=20240601153303" alt="">
+          <div><strong>Луна</strong> <span>5%</span></div>
+          <p>Рассудок 0%</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/5/55/%21HighPriestess.png/revision/latest/scale-to-width-down/240?cb=20240601152718" alt="">
+          <div><strong>Верховная жрица</strong> <span>2%</span></div>
+          <p>Воскрешает погибшего</p>
+        </li>
+        <li>
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/c/c1/%21HangedMan.png/revision/latest/scale-to-width-down/240?cb=20240601153325" alt="">
+          <div><strong>Повешенный</strong> <span>1%</span></div>
+          <p>Мгновенная смерть</p>
+        </li>
+      </ul>
+    </article>
+
+    <article class="card item" id="кукла-вуду-voodoo-doll" data-en="Voodoo Doll">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/e/e2/Voodoo_Doll_New.jpg/revision/latest/scale-to-width-down/320?cb=20211210173413" alt="Кукла вуду">
+        </figure>
+        <div>
+          <h3>Кукла вуду</h3>
+          <p><strong>Зачем:</strong> заставляет призрака что-то тронуть. Удобно добывать ЭМП 5 и отпечатки.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Нажимай: в куклу входит случайная булавка из 10. Цена: 5% рассудка.</li>
+          <li>Проверяй ЭМП и УФ рядом с призраком.</li>
+        </ol>
+      </div>
+      <div class="note">
+        <p><strong>Охота начнётся, если:</strong> попалась булавка в сердце (−10% рассудка) или рассудок уже 0%.</p>
+      </div>
+    </article>
+
+    <article class="card item" id="круг-призыва-summoning-circle" data-en="Summoning Circle">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/d/de/Sc_new1.jpg/revision/latest/scale-to-width-down/320?cb=20231230161505" alt="Круг призыва">
+        </figure>
+        <div>
+          <h3>Круг призыва</h3>
+          <p><strong>Зачем:</strong> вызывает призрака в круг. Удобно для фото и заданий.</p>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Как пользоваться</h4>
+        <ol>
+          <li>Зажги 5 свечей зажигалкой. Цена: 16% рассудка за свечу, всего 80%.</li>
+          <li>Призрак появится и 5 секунд будет стоять: фотографируй и беги.</li>
+          <li>Потом <strong>всегда</strong> начинается охота. Положи рядом целое распятие III уровня, и её не будет.</li>
+        </ol>
+      </div>
+    </article>
+
+    <article class="card item" id="обезьянья-лапа-monkey-paw" data-en="Monkey Paw">
+      <div class="file">
+        <figure class="photo">
+          <img loading="lazy" src="https://static.wikia.nocookie.net/phasmophobia/images/c/cc/Monkey_Paw.png/revision/latest/scale-to-width-down/320?cb=20230228154004" alt="Обезьянья лапа">
+        </figure>
+        <div>
+          <h3>Обезьянья лапа</h3>
+          <p><strong>Зачем:</strong> исполняет 3–5 желаний (чем выше сложность, тем меньше). У каждого есть расплата.</p>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Желание</th><th>Что даёт</th><th>Расплата</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Увидеть призрака</td><td>призрак появится</td><td>через 5 с охота, у тебя темнеет в глазах</td></tr>
+            <tr><td>Активность</td><td>вдвое активнее на 2 мин</td><td>щиток сломан навсегда, выход закрыт 2 мин</td></tr>
+            <tr><td>Поймать призрака</td><td>заперт в своей комнате на минуту</td><td>двери твоей комнаты тоже заперты, потом охота</td></tr>
+            <tr><td>Рассудок</td><td>у всех станет 50%</td><td>рассудок падает в 1,5 раза быстрее, призрак меняет комнату</td></tr>
+            <tr><td>Безопасность</td><td>откроет ближайшее укрытие</td><td>свет разобьётся, призрак слышит тебя с любого расстояния</td></tr>
+            <tr><td>Уйти</td><td>откроет выход даже на охоте</td><td>5 с медленный и плохо видишь</td></tr>
+            <tr><td>Воскресить друга</td><td>оживит погибшего</td><td>50%, что умрёшь сам</td></tr>
+            <tr><td>Знание</td><td>уберёт из журнала одну неверную улику</td><td>охота рядом, до конца плохо видишь и слышишь</td></tr>
+            <tr><td>Погода</td><td>сменит погоду</td><td>−25% рассудка, все ненадолго слепнут</td></tr>
+            <tr><td>Что угодно</td><td>случайное желание, кроме знания и погоды</td><td>его же расплата</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    Источник: <a href="https://phasmophobia.fandom.com" target="_blank" rel="noopener">phasmophobia.fandom.com</a>, декабрь 2026
+  </div>
+</footer>
+<div id="strip"></div>
+
+<dialog id="dossier" aria-label="Досье">
+  <div class="bar">
+    <span id="label"></span>
+    <div class="pager">
+      <button class="icon-button" id="prev"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+      <span id="place"></span>
+      <button class="icon-button" id="next"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    </div>
+    <button class="icon-button" id="close" aria-label="Закрыть" title="Закрыть"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg></button>
+  </div>
+  <div id="slot" tabindex="-1" autofocus></div>
+</dialog>
+
+<div id="darkness" hidden></div>
+
+<script type="module">
+/* ==================== Data ==================== */
+
+/* Metres per second at 100% ghost speed. Base: walking, chase: up to the limit reached while the player is seen */
+const ORDINARY_SPEED = { text: '1,7 м/с, в погоне до 2,8', base: [[1.7, 1.7]], chase: [[1.7, 2.8]] };
+const GHOST_SPEEDS = {
+  'Aswang': { text: '1,53 м/с, в погоне до 2,53', base: [[1.53, 1.53]], chase: [[1.53, 2.53]] },
+  'The Twins': { text: '1,5 или 1,9 м/с, в погоне до 2,5 или 3,1', base: [[1.5, 1.5], [1.9, 1.9]], chase: [[1.5, 3.14]] },
+  'Gallu': { text: '1,7 м/с, в ярости 1,96, ослаблен 1,36; в погоне быстрее', base: [[1.36, 1.36], [1.7, 1.7], [1.96, 1.96]], chase: [[1.36, 3.23]] },
+  'Dayan': { text: '1,7 м/с; рядом с идущим 2,25, рядом со стоящим 1,2', base: [[1.2, 1.2], [1.7, 1.7], [2.25, 2.25]], chase: [[1.2, 1.2], [1.7, 2.8]] },
+  'Deildegast': { text: 'от 3 до 0,4 м/с, зависит от тронутых предметов; не разгоняется', base: [[0.4, 3]], chase: [[0.4, 3]] },
+  'Deogen': { text: '3 м/с издалека, 0,4 вплотную', base: [[0.4, 3]], chase: [[0.4, 3]] },
+  'Jinn': { text: '1,7 м/с; видит игрока дальше 3 м при включённом щитке — 2,5', base: [[1.7, 1.7]], chase: [[1.7, 2.8]] },
+  'Kormos': { text: '1,7 м/с, на звук 2,2', base: [[1.7, 1.7], [2.21, 2.21]], chase: [[1.7, 2.8]] },
+  'Moroi': { text: 'от 1,5 до 2,25 м/с: чем ниже рассудок, тем быстрее; в погоне до 3,7', base: [[1.5, 2.25]], chase: [[1.5, 3.71]] },
+  'Obambo': { text: '1,45 м/с спокойный, 1,96 агрессивный; в погоне быстрее', base: [[1.45, 1.45], [1.96, 1.96]], chase: [[1.45, 3.23]] },
+  'Raiju': { text: '1,7 м/с, у включённой электроники 2,5', base: [[1.7, 1.7], [2.5, 2.5]], chase: [[1.7, 2.8]] },
+  'Revenant': { text: '1 м/с, заметил игрока — 3', base: [[1, 1]], chase: [[3, 3]] },
+  'Thaye': { text: 'от 2,75 до 1 м/с с возрастом; не разгоняется', base: [[1, 2.75]], chase: [[1, 2.75]] },
+  'Hantu': { text: 'от 1,4 (тепло) до 2,7 м/с (мороз); не разгоняется', base: [[1.4, 2.7]], chase: [[1.4, 2.7]] },
+  'The Mimic': { text: 'как у того, кого копирует', base: [[0.4, 3]], chase: [[0.4, 3.71]] }
+};
+
+/* Stage: the second it starts at and what the ghost can do from then on.
+   Incense lit on a hunt also delays the next one, so its timer starts the first one too */
+const TIMERS = [
+  {
+    title: 'Призрак не начнёт охоту', shortTitle: 'Без охоты', end: 200,
+    note: 'Зажёг благовоние рядом с призраком, на охоте или вне её.',
+    stages: [[0, 'Никто не может'], [60, 'Может Демон'], [90, 'Могут все, кроме Духа'], [180, 'Может и Дух']]
+  },
+  {
+    title: 'Призрак тебя не видит', shortTitle: 'Не видит', end: 12, startsFirst: true,
+    note: 'Зажёг благовоние на охоте. Первый таймер запустится сам.',
+    stages: [[0, 'Не видит и не убьёт'], [4, 'Видит Галлу в ярости'], [5, 'Видят почти все'], [6, 'Видит ослабленный Галлу'], [7, 'Видит и Морой']]
+  },
+  {
+    title: 'Перерыв между охотами', shortTitle: 'Перерыв', end: 45,
+    note: 'Охота закончилась или сгорело распятие.',
+    stages: [[0, 'Никто не может'], [20, 'Может Демон'], [25, 'Могут все']]
+  }
+];
+
+/* ==================== Helpers ==================== */
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function all(selector, root = document) {
+  return [...root.querySelectorAll(selector)];
+}
+
+function make(tag, className = '', text = '') {
+  const element = document.createElement(tag);
+  if (className)
+    element.className = className;
+  element.textContent = text;
+
+  return element;
+}
+
+function put(element, text) {
+  if (element.textContent !== text)
+    element.textContent = text;
+}
+
+function press(buttons, pressed) {
+  for (const button of buttons) {
+    button.setAttribute('aria-pressed', button === pressed);
+  }
+}
+
+/* The search treats ё and е as one letter */
+function plain(text) {
+  return text.toLowerCase().replaceAll('ё', 'е');
+}
+
+function decimal(value) {
+  return String(Number(value.toFixed(2))).replace('.', ',');
+}
+
+function clock(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+}
+
+function ghostsWord(count) {
+  const last = count % 10;
+  const lastTwo = count % 100;
+  if (last === 1 && lastTwo !== 11)
+    return 'призрак';
+
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'призрака' : 'призраков';
+}
+
+/* ==================== Catalog: dossiers leave the page, tiles take their place ==================== */
+
+function createCatalog() {
+  const cards = new Map();
+  const ghosts = [];
+  const columns = all('#view-table th[data-e]').map(function (head) { return head.dataset.e; });
+
+  function readText(card) {
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    const parts = [];
+    while (walker.nextNode()) {
+      if (!walker.currentNode.parentElement.closest('.sound, .photo, h3'))
+        parts.push(walker.currentNode.data);
+    }
+
+    return parts.join(' ').replace(/\s+/g, ' ').replace(/ ([.,:;!?»)])/g, '$1').trim();
+  }
+
+  /* The orb of the Mimic is not its evidence, yet the player sees it and marks it */
+  function readEvidence(card) {
+    return all('.stamps li', card).map(function (stamp) {
+      return { name: stamp.dataset.e ?? stamp.textContent.trim(), always: stamp.matches('.always'), fake: stamp.matches('.fake') };
+    });
+  }
+
+  function readCard(card, panel) {
+    const name = card.querySelector('h3').textContent;
+    const purpose = card.querySelector('.file p')?.textContent.replace(/^Зачем:\s*/, '') ?? '';
+    const text = readText(card);
+
+    return {
+      id: card.id,
+      card,
+      panel,
+      name,
+      english: card.dataset.en,
+      image: card.querySelector('.photo img')?.getAttribute('src'),
+      purpose: purpose.charAt(0).toUpperCase() + purpose.slice(1),
+      text,
+      searchTitle: plain(name + ' ' + card.dataset.en),
+      searchText: plain(text),
+      isGhost: panel.id === 'p-ghosts',
+      hunt: card.dataset.hunt ?? '',
+      evidence: readEvidence(card)
+    };
+  }
+
+  function makeMarks(entry) {
+    return entry.evidence.filter(function (item) { return !item.fake; }).map(function (item) {
+      const mark = make('span', 'ev', (item.always ? '★ ' : '') + item.name);
+      mark.dataset.e = item.name;
+
+      return mark;
+    });
+  }
+
+  function makeRow(entry) {
+    const row = make('tr');
+    const name = make('th');
+    const link = make('a', '', entry.name);
+    const marks = makeMarks(entry);
+    link.href = '#' + entry.id;
+    name.scope = 'row';
+    name.append(link);
+    row.dataset.id = entry.id;
+    row.append(name);
+    for (const column of columns) {
+      const cell = make('td');
+      cell.append(...marks.filter(function (mark) { return mark.dataset.e === column; }));
+      row.append(cell);
+    }
+    row.append(make('td', '', entry.hunt));
+
+    return row;
+  }
+
+  function makePicture(entry) {
+    const picture = make('span', 'pic', entry.image ? '' : entry.name[0]);
+    if (!entry.image)
+      return picture;
+
+    const image = make('img');
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.alt = '';
+    image.src = entry.image;
+    picture.append(image);
+
+    return picture;
+  }
+
+  function makeTile(entry, excerpt) {
+    const tile = make('button', entry.isGhost ? 'tile' : 'tile thing');
+    const info = make('span');
+    const meta = make('span', 'meta');
+    if (excerpt)
+      meta.append(...excerpt);
+    else if (entry.isGhost)
+      meta.append(...makeMarks(entry).flatMap(function (mark) { return [mark, ' ']; }));
+    else
+      meta.textContent = entry.purpose;
+    info.append(make('b', '', entry.name), make('small', '', entry.english), meta);
+    tile.append(makePicture(entry), info);
+    tile.dataset.id = entry.id;
+
+    return tile;
+  }
+
+  /* A slip in a new dossier shows nowhere on the page, so it is named in the console */
+  function reportMistakes() {
+    const english = ghosts.map(function (ghost) { return ghost.english; });
+    for (const ghost of ghosts) {
+      if (!ghost.hunt)
+        console.error(ghost.name + ': no data-hunt');
+      for (const item of ghost.evidence) {
+        if (!columns.includes(item.name))
+          console.error(ghost.name + ': unknown evidence "' + item.name + '"');
+      }
+    }
+    for (const name of Object.keys(GHOST_SPEEDS)) {
+      if (!english.includes(name))
+        console.error('GHOST_SPEEDS: no ghost with data-en "' + name + '"');
+    }
+    for (const entry of cards.values()) {
+      for (const link of all('a[href^="#"]', entry.card)) {
+        if (!cards.has(decodeURIComponent(link.hash.slice(1))))
+          console.error(entry.name + ': link to an unknown dossier ' + link.hash);
+      }
+    }
+  }
+
+  for (const panel of all('[role=tabpanel]')) {
+    let grid = null;
+    for (const card of all('.card', panel)) {
+      const entry = readCard(card, panel);
+      if (cards.has(entry.id))
+        console.error(entry.name + ': id is already taken by ' + cards.get(entry.id).name);
+      if (!card.previousElementSibling?.classList.contains('tiles')) {
+        grid = make('div', 'tiles');
+        card.before(grid);
+      }
+      entry.tile = makeTile(entry);
+      grid.append(entry.tile);
+      card.remove();
+      cards.set(entry.id, entry);
+      if (entry.isGhost) {
+        entry.row = makeRow(entry);
+        byId('ghost-rows').append(entry.row);
+        ghosts.push(entry);
+      }
+    }
+  }
+  byId('view-cards').append(byId('p-ghosts').querySelector(':scope > .tiles'));
+  reportMistakes();
+
+  return { cards, ghosts, makeTile, makeMarks };
+}
+
+/* ==================== Pages: home, tabs and search results, each keeps its own scroll position ==================== */
+
+function createPages() {
+  const tabs = all('[role=tab]');
+  const sections = all('main > section');
+  const positions = new Map();
+  const search = byId('search');
+  let current = null;
+  let shown = null;
+
+  function show(section, top) {
+    if (shown)
+      positions.set(shown, scrollY);
+    for (const other of sections) {
+      other.hidden = other !== section;
+    }
+    shown = section;
+    scrollTo({ top: top ?? positions.get(section) ?? 0, behavior: 'instant' });
+  }
+
+  function panelOf(tab) {
+    return byId(tab.getAttribute('aria-controls'));
+  }
+
+  function open(section, top) {
+    search.value = '';
+    current = section;
+    /* One stop for the Tab key, the arrows do the rest; the home page has no tab of its own */
+    const active = tabs.find(function (tab) { return panelOf(tab) === section; });
+    for (const tab of tabs) {
+      tab.setAttribute('aria-selected', tab === active);
+      tab.tabIndex = tab === (active ?? tabs[0]) ? 0 : -1;
+    }
+    show(section, top);
+  }
+
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { open(panelOf(tab)); });
+    tab.addEventListener('keydown', function (event) {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step)
+        return;
+
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      open(panelOf(next));
+      next.focus();
+    });
+  });
+  byId('home').addEventListener('click', function () { open(byId('p-home'), 0); });
+
+  return {
+    open,
+    show,
+    get current() { return current; },
+    get shown() { return shown; }
+  };
+}
+
+/* ==================== Sounds ==================== */
+
+function createSounds(catalog) {
+  const audio = new Audio();
+  let playing = null;
+
+  function stop() {
+    audio.pause();
+    playing?.classList.remove('on');
+    playing = null;
+  }
+
+  function reportFailure(button, error) {
+    console.error('Sound failed', button.dataset.src, error);
+    button.classList.add('bad');
+    const box = button.closest('.sound');
+    const note = box.querySelector('.sound-error') ?? make('p', 'sound-error');
+    note.textContent = error.name === 'NotSupportedError' ? 'Звук недоступен: нет сети или браузер не поддерживает этот формат.' : 'Не удалось воспроизвести звук.';
+    box.append(note);
+  }
+
+  async function toggle(button) {
+    const wasPlaying = playing === button;
+    stop();
+    if (wasPlaying)
+      return;
+
+    playing = button;
+    button.classList.add('on');
+    button.classList.remove('bad');
+    button.closest('.sound').querySelector('.sound-error')?.remove();
+    audio.src = button.dataset.src;
+    try {
+      await audio.play();
+    }
+    catch (error) {
+      /* Another sound or a closed dossier interrupts the load, nothing is broken then */
+      if (error.name === 'AbortError')
+        return;
+
+      reportFailure(button, error);
+      if (playing === button)
+        stop();
+    }
+  }
+
+  audio.addEventListener('ended', stop);
+  for (const { card } of catalog.cards.values()) {
+    for (const button of all('.play', card)) {
+      button.addEventListener('click', function () { toggle(button); });
+    }
+  }
+
+  return { stop };
+}
+
+/* ==================== Dossier: pages through the list it was opened from ==================== */
+
+function createDossier(catalog, sounds) {
+  const dialog = byId('dossier');
+  const slot = byId('slot');
+  const wheel = { last: 0, moved: 0, sum: 0, scrolled: false };
+  let list = [];
+  let index = 0;
+  let pressedOutside = false;
+
+  function idsIn(root) {
+    return all('.tile:not([hidden]), .found tbody tr', root).map(function (element) { return element.dataset.id; });
+  }
+
+  function setStep(button, target, text) {
+    const entry = catalog.cards.get(list[target]);
+    button.disabled = !entry;
+    button.title = entry ? text + ': ' + entry.name : '';
+    button.setAttribute('aria-label', button.title || text);
+  }
+
+  function render(id) {
+    sounds.stop();
+    index = list.indexOf(id);
+    slot.replaceChildren(catalog.cards.get(id).card);
+    slot.scrollTop = 0;
+    setStep(byId('prev'), index - 1, 'Предыдущее досье');
+    setStep(byId('next'), index + 1, 'Следующее досье');
+    byId('label').textContent = catalog.cards.get(id).english;
+    byId('place').textContent = (index + 1) + ' из ' + list.length;
+  }
+
+  function open(id, ids) {
+    list = ids.includes(id) ? ids : idsIn(catalog.cards.get(id).panel);
+    if (!list.includes(id))
+      list = [id];
+    if (!dialog.open)
+      dialog.showModal();
+    render(id);
+  }
+
+  function move(step) {
+    const id = list[index + step];
+    if (id)
+      render(id);
+  }
+
+  function close() {
+    sounds.stop();
+    dialog.close();
+  }
+
+  /* Gaps inside the dossier belong to the dialog itself, so only coordinates tell a click beside it */
+  function isOutside(event) {
+    const box = dialog.getBoundingClientRect();
+
+    return event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+  }
+
+  /* A long dossier scrolls to its edge first, and only a new movement turns the page,
+     so the end of the text is never skipped */
+  function turnByWheel(event) {
+    if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
+      return;
+
+    const down = event.deltaY > 0;
+    const room = down ? slot.scrollHeight - slot.clientHeight - slot.scrollTop : slot.scrollTop;
+    const paused = event.timeStamp - wheel.last > 250;
+    wheel.last = event.timeStamp;
+    if (paused)
+      wheel.scrolled = false;
+    if (paused || down !== wheel.sum > 0)
+      wheel.sum = 0;
+    if (room > 1)
+      wheel.scrolled = true;
+    if (wheel.scrolled || event.timeStamp - wheel.moved < 200)
+      return;
+
+    wheel.sum += event.deltaY * (event.deltaMode ? 33 : 1);
+    if (Math.abs(wheel.sum) < 60)
+      return;
+
+    wheel.sum = 0;
+    wheel.moved = event.timeStamp;
+    move(down ? 1 : -1);
+  }
+
+  byId('prev').addEventListener('click', function () { move(-1); });
+  byId('next').addEventListener('click', function () { move(1); });
+  byId('close').addEventListener('click', close);
+  dialog.addEventListener('close', sounds.stop);
+  dialog.addEventListener('wheel', turnByWheel, { passive: true });
+  /* On the document: a disabled arrow button drops the focus out of the dialog */
+  document.addEventListener('keydown', function (event) {
+    if (!dialog.open)
+      return;
+
+    if (event.key === 'ArrowLeft')
+      move(-1);
+    if (event.key === 'ArrowRight')
+      move(1);
+  });
+
+  /* Closes only when pressed and released outside: a text selection may end beyond the edge */
+  dialog.addEventListener('pointerdown', function (event) { pressedOutside = isOutside(event); });
+  dialog.addEventListener('click', function (event) {
+    if (pressedOutside && isOutside(event))
+      close();
+  });
+
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href^="#"]');
+    const row = event.target.closest('.journal tbody tr');
+    const tile = event.target.closest('.tile');
+    if (link)
+      event.preventDefault();
+    if (tile)
+      open(tile.dataset.id, idsIn(tile.closest('section')));
+    else if (row)
+      open(row.dataset.id, idsIn(row.closest('#p-search') ?? byId('view-cards')));
+    else if (link)
+      open(decodeURIComponent(link.hash.slice(1)), list);
+  });
+
+  return {
+    open,
+    get isOpen() { return dialog.open; }
+  };
+}
+
+/* ==================== Search: matches in names first, then in texts ==================== */
+
+function createSearch(catalog, pages, dossier) {
+  const input = byId('search');
+  const page = byId('p-search');
+  const tableHead = byId('view-table').querySelector('thead');
+
+  function makeExcerpt(entry, word) {
+    const at = entry.searchText.indexOf(word);
+    const end = at + word.length;
+    const from = at < 25 ? 0 : entry.text.lastIndexOf(' ', at - 15) + 1;
+    const before = (from ? '…' : '') + entry.text.slice(from, at);
+    const after = entry.text.slice(end, end + 60) + (end + 60 < entry.text.length ? '…' : '');
+
+    return [before, make('mark', '', entry.text.slice(at, end)), after];
+  }
+
+  function makeRow({ entry, excerpt }) {
+    const row = entry.row.cloneNode(true);
+    row.hidden = false;
+    if (excerpt)
+      row.lastElementChild.replaceChildren(...excerpt);
+
+    return row;
+  }
+
+  function fillTable(table, rows, lastColumn) {
+    table.replaceChildren();
+    if (!rows.length)
+      return;
+
+    const head = tableHead.cloneNode(true);
+    const body = make('tbody');
+    head.querySelector('th:last-child').textContent = lastColumn;
+    body.append(...rows);
+    table.append(head, body);
+  }
+
+  /* Ghosts come in the view chosen on their tab */
+  function fill(name, found, lastColumn) {
+    const asTable = pages.current.id === 'p-ghosts' && !byId('view-table').hidden;
+    const inTable = found.filter(function (match) { return asTable && match.entry.isGhost; });
+    const inTiles = found.filter(function (match) { return !inTable.includes(match); });
+    byId(name + '-title').hidden = !found.length;
+    byId(name).replaceChildren(...inTiles.map(function (match) { return catalog.makeTile(match.entry, match.excerpt); }));
+    fillTable(byId(name + '-table'), inTable.map(makeRow), lastColumn);
+  }
+
+  function find() {
+    const query = plain(input.value.trim());
+    if (!query) {
+      if (pages.shown === page)
+        pages.open(pages.current);
+      return;
+    }
+
+    const words = query.split(/\s+/);
+    const named = [];
+    const mentioned = [];
+    for (const entry of catalog.cards.values()) {
+      const missing = words.filter(function (word) { return !entry.searchTitle.includes(word); });
+      if (!missing.length)
+        named.push({ entry });
+      else if (query.length > 1 && missing.every(function (word) { return entry.searchText.includes(word); }))
+        mentioned.push({ entry, excerpt: makeExcerpt(entry, missing[0]) });
+    }
+    fill('named', named, 'Порог охоты');
+    fill('mentioned', mentioned, 'Где упоминается');
+    byId('nothing').hidden = named.length + mentioned.length > 0;
+    pages.show(page, 0);
+  }
+
+  input.addEventListener('input', find);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      input.value = '';
+      find();
+    }
+    if (event.key === 'Enter' && pages.shown === page)
+      page.querySelector('.tile, tbody tr')?.click();
+  });
+  document.addEventListener('keydown', function (event) {
+    const isSlash = event.key === '/' || event.code === 'Slash';
+    if (!isSlash || event.ctrlKey || event.altKey || event.metaKey || dossier.isOpen || document.activeElement === input)
+      return;
+
+    event.preventDefault();
+    input.focus();
+  });
+}
+
+/* ==================== Evidence filter ==================== */
+
+function createEvidenceFilter(catalog) {
+  const nextState = { '': 'yes', yes: 'no', no: '' };
+  const stateNames = { '': 'не отмечено', yes: 'найдена', no: 'исключена' };
+  const marks = all('.filters [data-e]');
+  const listeners = [];
+  let fitting = catalog.ghosts;
+
+  function fits(ghost) {
+    return marks.every(function (mark) {
+      const shown = ghost.evidence.some(function (item) { return item.name === mark.dataset.e; });
+
+      return !mark.dataset.state || (mark.dataset.state === 'yes') === shown;
+    });
+  }
+
+  function refresh() {
+    fitting = catalog.ghosts.filter(fits);
+    for (const ghost of catalog.ghosts) {
+      ghost.row.hidden = !fitting.includes(ghost);
+      ghost.tile.hidden = ghost.row.hidden;
+    }
+    for (const mark of marks) {
+      mark.setAttribute('aria-label', mark.textContent + ': ' + stateNames[mark.dataset.state]);
+    }
+    if (fitting.length)
+      byId('count').replaceChildren('Подходит: ', make('b', '', fitting.length + ' ' + ghostsWord(fitting.length)));
+    else
+      byId('count').textContent = 'Никто не подходит, проверь отметки';
+    byId('reset').disabled = marks.every(function (mark) { return !mark.dataset.state; });
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+
+  for (const mark of marks) {
+    mark.addEventListener('click', function () {
+      mark.dataset.state = nextState[mark.dataset.state];
+      refresh();
+    });
+  }
+  byId('reset').addEventListener('click', function () {
+    for (const mark of marks) {
+      mark.dataset.state = '';
+    }
+    refresh();
+  });
+
+  return {
+    refresh,
+    onChange(listener) { listeners.push(listener); },
+    get fitting() { return fitting; }
+  };
+}
+
+/* ==================== Ghost views: tiles, table, comparison ==================== */
+
+function speedOf(ghost) {
+  return GHOST_SPEEDS[ghost.english] ?? ORDINARY_SPEED;
+}
+
+function createGhostViews(catalog, evidenceFilter) {
+  const buttons = all('.views button');
+  const box = byId('versus');
+  const left = byId('left');
+  const right = byId('right');
+  let pairChosen = false;
+
+  function addLine(title, build) {
+    const pair = [catalog.cards.get(left.value), catalog.cards.get(right.value)];
+    pair.forEach(function (ghost, i) {
+      const cell = make('div', 'cell');
+      cell.append(make('h4', '', title), ...build(ghost, pair[1 - i]));
+      box.append(cell);
+    });
+  }
+
+  function addValue(title, read) {
+    addLine(title, function (ghost, other) { return [make('p', read(ghost) === read(other) ? 'same' : 'differs', read(ghost))]; });
+  }
+
+  function buildEvidence(ghost, other) {
+    return catalog.makeMarks(ghost).flatMap(function (mark) {
+      mark.classList.toggle('same', other.evidence.some(function (item) { return !item.fake && item.name === mark.dataset.e; }));
+
+      return [mark, ' '];
+    });
+  }
+
+  function copyBlock(ghost, title) {
+    const block = all('.block', ghost.card).find(function (item) { return item.querySelector('h4').textContent === title; });
+
+    return block ? [...block.children].slice(1).map(function (element) { return element.cloneNode(true); }) : [];
+  }
+
+  function muteRepeated(items) {
+    for (const item of items) {
+      item.classList.toggle('same', items.some(function (other) { return other !== item && other.textContent === item.textContent; }));
+    }
+  }
+
+  function compare() {
+    for (const cell of all('.cell', box)) {
+      cell.remove();
+    }
+    addLine('Улики', buildEvidence);
+    addValue('Порог охоты', function (ghost) { return ghost.hunt; });
+    addValue('Скорость на охоте', function (ghost) { return speedOf(ghost).text; });
+    for (const title of ['Как определить', 'Особенности']) {
+      addLine(title, function (ghost) { return copyBlock(ghost, title); });
+    }
+    muteRepeated(all('li', box));
+  }
+
+  function choosePair() {
+    const [first, second] = evidenceFilter.fitting;
+    left.value = first?.id ?? left.options[0].value;
+    right.value = second?.id ?? left.options[left.selectedIndex ? 0 : 1].value;
+  }
+
+  function show(button) {
+    press(buttons, button);
+    for (const other of buttons) {
+      byId(other.dataset.view).hidden = other !== button;
+    }
+    const comparing = button.dataset.view === 'view-compare';
+    byId('ghosts-title').textContent = comparing ? 'Сравнение' : 'Улики';
+    byId('evidence').hidden = comparing;
+    byId('key').hidden = comparing;
+    if (!comparing)
+      return;
+
+    if (!pairChosen)
+      choosePair();
+    compare();
+  }
+
+  for (const select of [left, right]) {
+    for (const ghost of catalog.ghosts) {
+      select.add(new Option(ghost.name, ghost.id));
+    }
+    select.addEventListener('change', function () {
+      pairChosen = true;
+      compare();
+    });
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', function () { show(button); });
+  }
+}
+
+/* ==================== Signal: the audio device is held only while a timer runs ==================== */
+
+function createSignal() {
+  const enabled = byId('beep');
+  let context = null;
+
+  /* Phones allow sound only from a tap, so this is called from the start button; a timer runs without sound too */
+  function wake() {
+    if (!enabled.checked || !window.AudioContext)
+      return;
+
+    context ??= new AudioContext();
+    context.resume();
+  }
+
+  function sleep() {
+    context?.suspend();
+  }
+
+  function play() {
+    if (!enabled.checked || !context)
+      return;
+
+    const now = context.currentTime;
+    const tone = context.createOscillator();
+    const volume = context.createGain();
+    volume.gain.setValueAtTime(0.15, now);
+    volume.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    tone.frequency.value = 880;
+    tone.connect(volume).connect(context.destination);
+    tone.start();
+    tone.stop(now + 0.35);
+  }
+
+  return { enabled, wake, sleep, play };
+}
+
+/* ==================== Timers ==================== */
+
+function createTimers(pages) {
+  const signal = createSignal();
+  const timers = TIMERS.map(build);
+  let ticking = 0;
+
+  function build(data) {
+    const box = byId('timer-template').content.firstElementChild.cloneNode(true);
+    box.querySelector('h3').textContent = data.title;
+    box.querySelector('p').textContent = data.note;
+    const rows = data.stages.map(function ([second, text]) {
+      const row = make('li');
+      row.append(make('span', '', clock(second)), make('span', '', text));
+
+      return row;
+    });
+    box.querySelector('.stages').append(...rows);
+    byId('timers').append(box);
+
+    const chip = make('button', 'main');
+    chip.hidden = true;
+    byId('strip').append(chip);
+
+    return {
+      ...data,
+      rows,
+      chip,
+      output: box.querySelector('output'),
+      startButton: box.querySelector('.start'),
+      stopButton: box.querySelector('.stop'),
+      started: null,
+      stage: -1
+    };
+  }
+
+  function isRunning(timer) {
+    return timer.started !== null;
+  }
+
+  function setStage(timer, stage) {
+    timer.stage = stage;
+    timer.rows.forEach(function (row, i) {
+      if (i === stage)
+        row.setAttribute('aria-current', 'step');
+      else
+        row.removeAttribute('aria-current');
+    });
+  }
+
+  function setRunning(timer, started) {
+    timer.started = started;
+    timer.stopButton.disabled = !isRunning(timer);
+    timer.chip.hidden = !isRunning(timer);
+    if (timers.some(isRunning)) {
+      ticking ||= setInterval(tick, 200);
+      return;
+    }
+
+    clearInterval(ticking);
+    ticking = 0;
+    signal.sleep();
+  }
+
+  function update(timer) {
+    /* The wall clock keeps going while a phone sleeps */
+    const seconds = Math.max(0, (Date.now() - timer.started) / 1000);
+    const stage = timer.stages.findLastIndex(function ([second]) { return seconds >= second; });
+    if (stage !== timer.stage) {
+      if (timer.stage >= 0 && seconds < timer.end)
+        signal.play();
+      setStage(timer, stage);
+    }
+    put(timer.output, clock(Math.min(seconds, timer.end)));
+    put(timer.chip, timer.shortTitle + ' ' + timer.output.textContent);
+
+    /* The last stage stays on screen to be read */
+    if (seconds >= timer.end)
+      setRunning(timer, null);
+  }
+
+  function tick() {
+    for (const timer of timers.filter(isRunning)) {
+      update(timer);
+    }
+  }
+
+  function start(timer) {
+    signal.wake();
+    setStage(timer, -1);
+    setRunning(timer, Date.now());
+    update(timer);
+
+    /* A delay already running is never extended */
+    if (timer.startsFirst && !isRunning(timers[0]))
+      start(timers[0]);
+  }
+
+  function reset(timer) {
+    setRunning(timer, null);
+    setStage(timer, -1);
+    put(timer.output, clock(0));
+  }
+
+  for (const timer of timers) {
+    timer.chip.addEventListener('click', function () { pages.open(byId('p-hunt')); });
+    timer.startButton.addEventListener('click', function () { start(timer); });
+    timer.stopButton.addEventListener('click', function () { reset(timer); });
+  }
+  signal.enabled.addEventListener('change', function () {
+    if (timers.some(isRunning))
+      signal.wake();
+  });
+
+  return {
+    startByNumber(number) {
+      if (timers[number - 1])
+        start(timers[number - 1]);
+    }
+  };
+}
+
+/* ==================== Speed by footsteps ==================== */
+
+function createSpeedMeter(catalog, evidenceFilter, dossier) {
+  const pace = byId('pace');
+  const kinds = all('#kind button');
+  const cells = new Map(catalog.ghosts.map(function (ghost) { return [ghost, makeCell(ghost)]; }));
+  let kind = 'base';
+  let taps = [];
+
+  function makeCell(ghost) {
+    const cell = make('button');
+    cell.append(make('b', '', ghost.name), make('span'));
+    cell.addEventListener('click', function () { dossier.open(ghost.id, candidates().map(function (other) { return other.id; })); });
+    byId('speed-ghosts').append(cell);
+
+    return cell;
+  }
+
+  function scale() {
+    return Number(pace.value) / 100;
+  }
+
+  /* Contradictory marks fit nobody: the speeds stay readable then */
+  function candidates() {
+    return evidenceFilter.fitting.length ? evidenceFilter.fitting : catalog.ghosts;
+  }
+
+  function describe(ranges) {
+    return ranges.map(function ([slowest, fastest]) {
+      const from = decimal(slowest * scale());
+
+      return slowest === fastest ? from : from + '–' + decimal(fastest * scale());
+    }).join(' / ');
+  }
+
+  function matches(ghost, by, speed) {
+    const spread = Math.max(0.1, speed * 0.06);
+
+    return speedOf(ghost)[by].some(function ([slowest, fastest]) { return speed >= slowest * scale() - spread && speed <= fastest * scale() + spread; });
+  }
+
+  function readTempo() {
+    return taps.length < 4 ? 0 : 60000 * (taps.length - 1) / (taps.at(-1) - taps[0]);
+  }
+
+  function chooseTitle(speed, found) {
+    const count = candidates().length;
+    if (!speed && !evidenceFilter.fitting.length)
+      return 'Скорость призраков, м/с. По уликам никто не подошёл, показаны все';
+    if (!speed)
+      return 'Скорость призраков, м/с' + (count < catalog.ghosts.length ? '. Подходят по уликам: ' + count : '');
+    if (found)
+      return 'Подходит по скорости: ' + found + ' из ' + count;
+    if (kind === 'base' && candidates().some(function (ghost) { return matches(ghost, 'chase', speed); }))
+      return 'Так быстро ходят только в погоне, переключи на «Гонится»';
+
+    return 'Никто не подходит, измерь ещё раз';
+  }
+
+  function chooseHint(tempo) {
+    if (tempo)
+      return 'темп ' + Math.round(tempo) + ' в минуту';
+
+    return taps.length ? 'нужно ещё ' + (4 - taps.length) : 'на каждый шаг призрака';
+  }
+
+  function refresh() {
+    const tempo = readTempo();
+    /* Steps per minute to metres per second, the formula of Phasmo Cheat Sheet */
+    const speed = tempo / (60 + 0.075 * tempo);
+    let found = 0;
+    for (const [ghost, cell] of cells) {
+      const hit = speed > 0 && matches(ghost, kind, speed);
+      cell.hidden = !candidates().includes(ghost);
+      cell.classList.toggle('hit', hit);
+      cell.classList.toggle('miss', speed > 0 && !hit);
+      put(cell.lastElementChild, describe(speedOf(ghost)[kind]));
+      if (hit && !cell.hidden)
+        found++;
+    }
+    byId('tap-reset').disabled = !taps.length;
+    put(byId('speed'), speed ? decimal(speed) + ' м/с' : 'Нажимай');
+    put(byId('tempo'), chooseHint(tempo));
+    put(byId('speed-title'), chooseTitle(speed, found));
+  }
+
+  function tap() {
+    const now = performance.now();
+    if (now - taps.at(-1) > 3000)
+      taps = [];
+    taps = [...taps, now].slice(-9);
+    refresh();
+  }
+
+  byId('tap').addEventListener('pointerdown', function (event) {
+    if (event.button === 0)
+      tap();
+  });
+  /* A press from the keyboard arrives only as a click */
+  byId('tap').addEventListener('click', function (event) {
+    if (event.detail === 0)
+      tap();
+  });
+  byId('tap-reset').addEventListener('click', function () {
+    taps = [];
+    refresh();
+  });
+  for (const button of kinds) {
+    button.addEventListener('click', function () {
+      kind = button.dataset.kind;
+      press(kinds, button);
+      refresh();
+    });
+  }
+  byId('difficulty').addEventListener('change', function (event) {
+    const preset = event.target.value;
+    pace.disabled = preset !== '';
+    if (preset)
+      pace.value = preset;
+    refresh();
+  });
+  pace.addEventListener('change', refresh);
+
+  return { refresh, tap };
+}
+
+/* ==================== Flashlight ==================== */
+
+function createFlashlight(dossier) {
+  const button = byId('flashlight');
+  const darkness = byId('darkness');
+  let watching = null;
+
+  function aim(x, y) {
+    darkness.style.setProperty('--x', x + 'px');
+    darkness.style.setProperty('--y', y + 'px');
+  }
+
+  function followPointer(event) {
+    aim(event.clientX, event.clientY);
+  }
+
+  /* A finger that scrolls the page sends no pointer moves */
+  function followFinger(event) {
+    aim(event.touches[0].clientX, event.touches[0].clientY);
+  }
+
+  function lightOnEscape(event) {
+    if (event.key === 'Escape' && !event.defaultPrevented && !dossier.isOpen)
+      setDark(false);
+  }
+
+  function setDark(dark) {
+    darkness.hidden = !dark;
+    button.setAttribute('aria-pressed', dark);
+    watching?.abort();
+    if (!dark)
+      return;
+
+    watching = new AbortController();
+    const options = { passive: true, signal: watching.signal };
+    document.addEventListener('pointermove', followPointer, options);
+    document.addEventListener('pointerdown', followPointer, options);
+    document.addEventListener('touchmove', followFinger, options);
+    document.addEventListener('keydown', lightOnEscape, options);
+  }
+
+  button.addEventListener('click', function () {
+    const box = button.getBoundingClientRect();
+    aim(box.left + box.width / 2, box.top + box.height / 2);
+    setDark(darkness.hidden);
+  });
+}
+
+/* ==================== Start ==================== */
+
+const catalog = createCatalog();
+const pages = createPages();
+const sounds = createSounds(catalog);
+const dossier = createDossier(catalog, sounds);
+const evidenceFilter = createEvidenceFilter(catalog);
+const timers = createTimers(pages);
+const speedMeter = createSpeedMeter(catalog, evidenceFilter, dossier);
+createSearch(catalog, pages, dossier);
+createGhostViews(catalog, evidenceFilter);
+createFlashlight(dossier);
+
+document.addEventListener('keydown', function (event) {
+  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.target.matches('input[type=search], select'))
+    return;
+
+  if (event.code.startsWith('Digit'))
+    timers.startByNumber(Number(event.code.slice(5)));
+  if (event.code === 'KeyT' && pages.shown === byId('p-hunt') && !dossier.isOpen)
+    speedMeter.tap();
+});
+
+/* The icon is drawn once, in the header */
+const icon = 'data:image/svg+xml,' + encodeURIComponent(byId('logo').outerHTML);
+document.querySelector('link[rel=icon]').href = icon;
+byId('home-picture').src = icon;
+evidenceFilter.onChange(speedMeter.refresh);
+evidenceFilter.refresh();
+history.scrollRestoration = 'manual';
+pages.open(byId('p-basics'), 0);
+</script>
+</body>
+</html>
