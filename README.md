@@ -27,7 +27,7 @@ npm run build
 python -m http.server 8000 --directory dist
 ```
 
-Then open <http://localhost:8000>. Opening the file with a double click does not, because browsers block script modules there.
+Then open <http://localhost:8000>. Opening the file with a double click does not work, because browsers block script modules there.
 
 `npm test` checks the content and the built pages.
 

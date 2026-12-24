@@ -21,6 +21,7 @@ Texts are about the game only and stay short. Use the terms of the game itself.
 
 | Fact | Meaning |
 |---|---|
+| `group` | Section of an item: `evidence`, `protection`, `search`, `support` or `cursed` |
 | `always` | Evidence that is given even when the game hides the rest |
 | `fake` | Evidence the ghost only imitates |
 | `sanity` | Hunt thresholds in percent, drawn on the bar |
@@ -33,7 +34,7 @@ Without a `photo` the first letter of the name is shown. `tracks` in the texts i
 
 1. Copy `content/en` to a folder named by the [language code](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes), for example `content/de`, and translate it. Keep the ids, the keys, the links and the words in braces.
 2. In `interface.js`, list the plural forms of `messages.ghosts` that the language needs: `one`, `few`, `many`, `other`.
-3. Add the language to `content/languages.js`.
+3. Import it in `content/languages.js` and add it to the end of the list: the first language opens at the root of the site.
 
 The page, its address (`/de/`), the switch in the header, the order of ghosts and the number format follow from that.
 

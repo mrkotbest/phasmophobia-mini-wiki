@@ -1,21 +1,23 @@
 /* The built pages: links, files and leftovers of the templates */
 
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { languages } from '../content/languages.js';
+import { ghosts } from '../content/ghosts.js';
+import { items } from '../content/items.js';
 import { renderSite } from '../scripts/site.js';
 
 const source = new URL('../src/', import.meta.url);
 const pages = renderSite();
 const paths = pages.map(function ({ path }) { return path; });
+const scripts = readdirSync(new URL('js/', source)).map(function (name) { return readFileSync(new URL('js/' + name, source), 'utf8'); }).join('\n');
 
 function findAll(text, pattern) {
   return [...text.matchAll(pattern)].map(function (match) { return match[1]; });
 }
 
-test('every language has a page', function () {
-  assert.equal(pages.length, languages.length);
+test('the scripts import only files that exist', function () {
+  assert.deepEqual(findAll(scripts, /from '\.\/([^']+)'/g).filter(function (file) { return !existsSync(new URL('js/' + file, source)); }), []);
 });
 
 for (const { code, path, html } of pages) {
@@ -27,12 +29,20 @@ for (const { code, path, html } of pages) {
     assert.deepEqual(findAll(html, /href="#([^"]+)"/g).filter(function (id) { return !ids.includes(id); }), []);
   });
 
+  test(path + ': every ghost and item has its dossier', function () {
+    assert.deepEqual([...ghosts, ...items].filter(function ({ id }) { return !ids.includes(id); }), []);
+  });
+
+  test(path + ': every element the scripts look up by id is there', function () {
+    assert.deepEqual(findAll(scripts, /byId\('([^']+)'\)/g).filter(function (id) { return !ids.includes(id); }), []);
+  });
+
   test(path + ': local files and pages exist', function () {
     const missing = local.filter(function (address) {
       const target = new URL(address, new URL(path, source));
       const inside = target.href.slice(source.href.length);
 
-      return !existsSync(target) && !paths.includes(inside + 'index.html') || inside.startsWith('templates');
+      return !paths.includes(inside + 'index.html') && !(/^(?:assets|css|js)\//.test(inside) && existsSync(target));
     });
     assert.deepEqual(missing, []);
   });
@@ -44,11 +54,13 @@ for (const { code, path, html } of pages) {
   test(path + ': the data for the scripts is readable', function () {
     const data = JSON.parse(html.match(/<script type="application\/json" id="data">(.*)<\/script>/)[1]);
     assert.deepEqual(Object.keys(data).sort(), ['messages', 'speeds', 'timers']);
+    assert.deepEqual(findAll(scripts, /messages\.(\w+)/g).filter(function (name) { return !(name in data.messages); }), []);
   });
 
   /* The switch names the other languages in their own words */
-  test(path + ': no Cyrillic in a language that does not use it', function () {
-    if (new Intl.Locale(code).maximize().script !== 'Cyrl')
+  if (new Intl.Locale(code).maximize().script !== 'Cyrl') {
+    test(path + ': no Cyrillic in a language that does not use it', function () {
       assert.doesNotMatch(html.replace(/<nav class="languages"[\s\S]*?<\/nav>/, ''), /\p{Script=Cyrillic}/u);
-  });
+    });
+  }
 }

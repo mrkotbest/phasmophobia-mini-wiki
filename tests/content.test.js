@@ -9,16 +9,16 @@ import { items } from '../content/items.js';
 import { gameLanguage, languages } from '../content/languages.js';
 
 const entries = [...ghosts, ...items];
-const counts = [0, 1, 2, 3, 4, 5, 10, 11, 21, 22, 25, 30];
+const [first] = languages;
 
 function idsOf(facts) {
   return facts.map(function ({ id }) { return id; });
 }
 
-/* The same tree with placeholders and links in place of the texts */
+/* The same tree with placeholders, tags and links in place of the texts */
 function shapeOf(value) {
   if (typeof value === 'string')
-    return (value.match(/href="[^"]*"|\{\w+\}/g) ?? []).sort().join(' ');
+    return (value.match(/href="[^"]*"|<\/?\w+|\{\w+\}/g) ?? []).sort().join(' ');
   if (Array.isArray(value))
     return value.map(shapeOf);
 
@@ -106,17 +106,18 @@ for (const { code, texts } of languages) {
 
   test(code + ': every plural form is there', function () {
     const rules = new Intl.PluralRules(code);
-    for (const count of counts) {
+    for (let count = 0; count <= ghosts.length; count++) {
       assert.ok(messages.ghosts[rules.select(count)], String(count));
     }
   });
 
-  test(code + ': built the same way as the first language', function () {
-    const [first] = languages;
-    assert.deepEqual(shapeOf(page), shapeOf(first.texts.page));
-    assert.deepEqual(shapeOf(withoutPlurals(messages)), shapeOf(withoutPlurals(first.texts.messages)));
-    for (const { id } of entries) {
-      assert.deepEqual(shapeOf(texts.ghosts[id] ?? texts.items[id]), shapeOf(first.texts.ghosts[id] ?? first.texts.items[id]), id);
-    }
-  });
+  if (texts !== first.texts) {
+    test(code + ': built the same way as the first language', function () {
+      assert.deepEqual(shapeOf(page), shapeOf(first.texts.page));
+      assert.deepEqual(shapeOf(withoutPlurals(messages)), shapeOf(withoutPlurals(first.texts.messages)));
+      for (const { id } of entries) {
+        assert.deepEqual(shapeOf(texts.ghosts[id] ?? texts.items[id]), shapeOf(first.texts.ghosts[id] ?? first.texts.items[id]), id);
+      }
+    });
+  }
 }
