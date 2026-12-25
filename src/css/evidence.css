@@ -10,6 +10,7 @@
 .filters [data-state=yes]::before, .filters [data-state=no]::before { border: 0; border-radius: 0; background: currentColor; mask: var(--yes-mark) center / contain no-repeat; }
 .filters [data-state=no]::before { background: var(--no); mask-image: var(--no-mark); }
 @media (hover: hover) { .filters [data-e]:hover { border-color: var(--c); } }
-.status { margin: 0 0 12px; }
+/* The line keeps its place until the scripts fill it */
+.status { min-height: 1.5em; margin: 0 0 12px; }
 .status b { color: var(--glow); }
 .views { flex: none; }

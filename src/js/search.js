@@ -19,13 +19,14 @@ export function createSearch(catalog, pages, dossier) {
     return [before, make('mark', '', entry.text.slice(at, end)), after];
   }
 
-  function makeRow({ entry, excerpt }) {
-    const row = entry.row.cloneNode(true);
-    row.hidden = false;
+  /* The filter may have hidden the original, and an excerpt takes the place of its details */
+  function copy(original, details, excerpt) {
+    const element = original.cloneNode(true);
+    element.hidden = false;
     if (excerpt)
-      row.lastElementChild.replaceChildren(...excerpt);
+      element.querySelector(details).replaceChildren(...excerpt);
 
-    return row;
+    return element;
   }
 
   function fillTable(table, rows, lastColumn) {
@@ -41,13 +42,13 @@ export function createSearch(catalog, pages, dossier) {
   }
 
   /* Ghosts come in the view chosen on their tab */
-  function fill(name, found, lastColumn) {
+  function showFound(name, found, lastColumn) {
     const asTable = pages.current.id === 'p-ghosts' && !byId('view-table').hidden;
-    const inTable = found.filter(function (match) { return asTable && match.entry.isGhost; });
+    const inTable = found.filter(function ({ entry }) { return asTable && entry.row; });
     const inTiles = found.filter(function (match) { return !inTable.includes(match); });
     byId(name + '-title').hidden = !found.length;
-    byId(name).replaceChildren(...inTiles.map(function (match) { return catalog.makeTile(match.entry, match.excerpt); }));
-    fillTable(byId(name + '-table'), inTable.map(makeRow), lastColumn);
+    byId(name).replaceChildren(...inTiles.map(function ({ entry, excerpt }) { return copy(entry.tile, '.meta', excerpt); }));
+    fillTable(byId(name + '-table'), inTable.map(function ({ entry, excerpt }) { return copy(entry.row, 'td:last-child', excerpt); }), lastColumn);
   }
 
   function find() {
@@ -69,15 +70,16 @@ export function createSearch(catalog, pages, dossier) {
       else if (query.length > 1 && missing.every(function (word) { return entry.searchText.includes(word); }))
         mentioned.push({ entry, excerpt: makeExcerpt(entry, missing[0]) });
     }
-    fill('named', named, messages.threshold);
-    fill('mentioned', mentioned, messages.mentionedIn);
+    showFound('named', named, messages.threshold);
+    showFound('mentioned', mentioned, messages.mentionedIn);
     byId('nothing').hidden = named.length + mentioned.length > 0;
     pages.show(page, 0);
   }
 
+  pages.onOpen(function () { input.value = ''; });
   input.addEventListener('input', find);
   input.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && input.value) {
       event.preventDefault();
       input.value = '';
       find();

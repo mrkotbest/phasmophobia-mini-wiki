@@ -2,11 +2,13 @@
 
 import { messages } from './data.js';
 import { byId, all, hasModifier } from './dom.js';
+import { createListeners } from './listeners.js';
 import { fill } from './text.js';
 
 export function createDossier(catalog, sounds) {
   const dialog = byId('dossier');
   const slot = byId('slot');
+  const listeners = createListeners();
   const wheel = { last: 0, moved: 0, sum: 0, scrolled: false };
   let list = [];
   let index = 0;
@@ -24,23 +26,32 @@ export function createDossier(catalog, sounds) {
   }
 
   function render(id) {
+    const { card, label } = catalog.cards.get(id);
     sounds.stop();
     index = list.indexOf(id);
-    slot.replaceChildren(catalog.cards.get(id).card);
+    /* The focus would vanish together with the old dossier */
+    if (slot.contains(document.activeElement))
+      slot.focus();
+    slot.replaceChildren(card);
     slot.scrollTop = 0;
     setStep(byId('prev'), index - 1, messages.previous);
     setStep(byId('next'), index + 1, messages.next);
-    byId('label').textContent = catalog.cards.get(id).label;
+    byId('label').textContent = label;
     byId('place').textContent = fill(messages.place, { index: index + 1, total: list.length });
+    listeners.notify();
   }
 
-  function open(id, ids) {
+  function open(id, ids = []) {
     list = ids.includes(id) ? ids : idsIn(catalog.cards.get(id).panel);
     if (!list.includes(id))
       list = [id];
     if (!dialog.open)
       dialog.showModal();
     render(id);
+  }
+
+  function close() {
+    dialog.close();
   }
 
   function move(step) {
@@ -86,8 +97,9 @@ export function createDossier(catalog, sounds) {
 
   byId('prev').addEventListener('click', function () { move(-1); });
   byId('next').addEventListener('click', function () { move(1); });
-  byId('close').addEventListener('click', function () { dialog.close(); });
+  byId('close').addEventListener('click', close);
   dialog.addEventListener('close', sounds.stop);
+  dialog.addEventListener('close', listeners.notify);
   dialog.addEventListener('wheel', turnByWheel, { passive: true });
   /* On the document: a disabled arrow button drops the focus out of the dialog */
   document.addEventListener('keydown', function (event) {
@@ -104,25 +116,29 @@ export function createDossier(catalog, sounds) {
   dialog.addEventListener('pointerdown', function (event) { pressedOutside = isOutside(event); });
   dialog.addEventListener('click', function (event) {
     if (pressedOutside && isOutside(event))
-      dialog.close();
+      close();
   });
 
   document.addEventListener('click', function (event) {
     const link = event.target.closest('a[href^="#"]');
-    const row = event.target.closest('.journal tbody tr');
-    const tile = event.target.closest('.tile');
+    const entry = event.target.closest('.tile, .journal tbody tr');
+    /* The browser opens the link in a new tab or window itself */
+    if (link && (event.shiftKey || hasModifier(event)))
+      return;
+
     if (link)
       event.preventDefault();
-    if (tile)
-      open(tile.dataset.id, idsIn(tile.closest('section')));
-    else if (row)
-      open(row.dataset.id, idsIn(row.closest('#p-search') ?? byId('view-cards')));
+    if (entry)
+      open(entry.dataset.id, idsIn(entry.closest('section')));
     else if (link)
-      open(link.hash.slice(1), dialog.open ? list : []);
+      open(link.hash.slice(1), dialog.open ? list : undefined);
   });
 
   return {
     open,
+    close,
+    onChange: listeners.add,
+    get id() { return list[index]; },
     get isOpen() { return dialog.open; }
   };
 }

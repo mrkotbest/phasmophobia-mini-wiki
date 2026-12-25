@@ -1,6 +1,7 @@
 /* A slip in the texts or the facts shows nowhere until a page is opened, so they are checked here */
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { evidence } from '../content/evidence.js';
 import { ghosts } from '../content/ghosts.js';
@@ -42,6 +43,17 @@ test('every ghost has known evidence and hunt thresholds in percent', function (
     assert.ok(always === undefined || own.includes(always), id);
     assert.ok(!own.includes(fake), id);
     assert.ok(sanity.every(function (percent) { return percent > 0 && percent <= 100; }), id);
+  }
+});
+
+/* The wiki keeps a file in the folders its name hashes to, so a slip in either shows here */
+test('files of the wiki have the right path', function () {
+  const files = entries.flatMap(function ({ photo = [], sounds = [], cards = [] }) { return [photo, sounds, cards.map(function ({ picture }) { return picture; })].flat(Infinity); });
+  for (const file of files) {
+    const [, folder, name] = file.match(/^(.+)\/([^/?]+)\?cb=\d+$/) ?? [];
+    assert.ok(name, file);
+    const hash = createHash('md5').update(decodeURIComponent(name)).digest('hex');
+    assert.equal(folder, hash[0] + '/' + hash.slice(0, 2), file);
   }
 });
 

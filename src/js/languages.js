@@ -1,6 +1,7 @@
-/* The list of languages opens on its own; here it closes the way any menu does */
+/* Languages: the list opens on its own, closes the way any menu does and leads to the same tab */
 
-import { byId } from './dom.js';
+import { makeAddress, readAddress } from './address.js';
+import { byId, all } from './dom.js';
 
 export function createLanguages() {
   const menu = byId('languages');
@@ -15,6 +16,12 @@ export function createLanguages() {
       close();
   });
   menu.querySelector('ul').addEventListener('click', close);
+  addEventListener('popstate', close);
+  menu.addEventListener('toggle', function () {
+    for (const link of all('a[href]', menu)) {
+      link.href = makeAddress({ ...readAddress(), language: link.hreflang });
+    }
+  });
   menu.addEventListener('focusout', function (event) {
     if (event.relatedTarget && !menu.contains(event.relatedTarget))
       close();

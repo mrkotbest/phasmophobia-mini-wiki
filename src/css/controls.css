@@ -19,8 +19,7 @@ select:disabled { background-image: none; }
 .seg button[aria-pressed=true]:focus-visible { outline-color: var(--uv); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 0 0 14px; font-size: var(--small); }
 .tools h2 { margin: 0 auto 0 0; }
-.timers ~ .tools { margin-top: 32px; }
-.tools label { display: flex; align-items: center; gap: 8px; color: var(--chalk-dim); }
+.tools label { display: flex; align-items: center; gap: 8px; min-height: var(--control); color: var(--chalk-dim); }
 .icon-button { display: grid; place-items: center; flex: none; width: var(--icon-size); height: var(--icon-size); padding: 0; background: none; border: 0; border-radius: var(--radius); color: var(--chalk-dim); }
 .icon-button:disabled { opacity: .4; }
 .icon-button:focus-visible { outline-offset: -3px; }
@@ -30,5 +29,5 @@ input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(-
   .plain:not(:disabled):hover { background: var(--desk-2); border-color: var(--chalk-dim); }
   .main:hover { background: #c1fbd0; }
   .icon-button:not(:disabled):hover { background: var(--desk-2); color: var(--chalk); }
-  .seg button[aria-pressed=false]:hover, .tabs button:hover { color: var(--chalk); }
+  .seg button[aria-pressed=false]:hover { color: var(--chalk); }
 }

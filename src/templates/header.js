@@ -18,20 +18,27 @@ function languageMenu({ page, language, root, versions }) {
   ]);
 }
 
+/* The home page has no tab of its own, there the first one takes the Tab key */
+function tabButton(name, i, { page, tab }) {
+  const isStop = tab ? name === tab : i === 0;
+
+  return `<button role="tab" id="t-${name}" aria-controls="p-${name}" aria-selected="${name === tab}" tabindex="${isStop ? 0 : -1}">${page.tabs[name]}</button>`;
+}
+
 export function header(context) {
-  const { page, root } = context;
+  const { page, root, folders, site } = context;
 
   return join([
     '<header class="top">',
     '<div class="wrap">',
     '<h1 class="brand">',
     `<button id="home" title="${attribute(page.toHome)}">`,
-    `<img id="logo" src="${root}assets/icon.svg" alt="" width="34" height="34">`,
-    'Phasmophobia',
+    `<img id="logo" src="${root}${folders.assets}/icon.svg" alt="" width="34" height="34">`,
+    site.game,
     '</button>',
     '</h1>',
     `<div class="tabs" role="tablist" aria-label="${attribute(page.sections)}">`,
-    Object.entries(page.tabs).map(function ([name, title]) { return `<button role="tab" id="t-${name}" aria-controls="p-${name}">${title}</button>`; }),
+    Object.keys(page.tabs).map(function (name, i) { return tabButton(name, i, context); }),
     '</div>',
     `<input class="search" id="search" type="search" placeholder="${attribute(page.search)}" aria-label="${attribute(page.searchLabel)}" title="${attribute(page.searchHint)}" autocomplete="off">`,
     `<button class="icon-button" id="darken" aria-pressed="false" aria-label="${attribute(page.flashlight)}" title="${attribute(page.flashlight)}">${icons.flashlight}</button>`,

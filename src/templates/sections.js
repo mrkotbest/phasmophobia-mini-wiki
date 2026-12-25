@@ -1,7 +1,7 @@
-/* The smaller sections: the notice without scripts, home, basics, search results */
+/* The smaller sections: the notice without scripts, home, basics, search results, footer */
 
 import { readFileSync } from 'node:fs';
-import { attribute, join, link } from './html.js';
+import { attribute, join, link, openPanel } from './html.js';
 
 /* Inside the page the scripts can move its parts */
 const ghost = readFileSync(new URL('../assets/icon.svg', import.meta.url), 'utf8');
@@ -18,11 +18,11 @@ export function withoutScripts({ page }) {
   ]);
 }
 
-export function homeSection({ page, site }) {
+export function homeSection({ page, tab, site }) {
   return join([
-    `<section id="p-home" aria-label="${attribute(page.home)}">`,
+    `<section id="p-home" aria-label="${attribute(page.home)}"${tab ? ' hidden' : ''}>`,
     `<button id="mascot" aria-label="${attribute(page.touchGhost)}">${ghost}</button>`,
-    '<p class="title">Phasmophobia</p>',
+    `<p class="title">${site.game}</p>`,
     `<p>${page.subtitle}</p>`,
     '<p class="authors">',
     `<span>${page.author}: ${link(site.author.link, site.author.name)}</span>`,
@@ -32,9 +32,9 @@ export function homeSection({ page, site }) {
   ]);
 }
 
-export function basicsSection({ page }) {
+export function basicsSection({ page, tab }) {
   return join([
-    '<section id="p-basics" role="tabpanel" aria-labelledby="t-basics" hidden>',
+    openPanel('basics', tab),
     `<h2>${page.tabs.basics}</h2>`,
     `<p class="lead">${page.basics.lead}</p>`,
     '<ul class="rules">',
@@ -55,5 +55,13 @@ export function searchSection({ page }) {
     '<div class="tiles" id="mentioned"></div>',
     `<p class="lead" id="nothing">${page.results.nothing}</p>`,
     '</section>'
+  ]);
+}
+
+export function footer({ page, site }) {
+  return join([
+    '<footer class="foot">',
+    `<div class="wrap">${page.source}: ${link(site.source, new URL(site.source).host)}, ${page.sourceDate}</div>`,
+    '</footer>'
   ]);
 }

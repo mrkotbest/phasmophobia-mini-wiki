@@ -1,10 +1,12 @@
 import { clock } from './clock.js';
 import { timers as schedule } from './data.js';
 import { byId, all, make, put } from './dom.js';
+import { createScreen } from './screen.js';
 import { createSignal } from './signal.js';
 
 export function createTimers(pages, memory) {
   const signal = createSignal(memory);
+  const screen = createScreen();
   const timers = schedule.map(build);
   let ticking = 0;
 
@@ -46,6 +48,7 @@ export function createTimers(pages, memory) {
     timer.chip.hidden = !isRunning(timer);
     if (timers.some(isRunning)) {
       ticking ||= setInterval(tick, 200);
+      screen.hold();
 
       return;
     }
@@ -53,6 +56,7 @@ export function createTimers(pages, memory) {
     clearInterval(ticking);
     ticking = 0;
     signal.sleep();
+    screen.release();
   }
 
   function update(timer) {

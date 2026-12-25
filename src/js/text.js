@@ -1,6 +1,8 @@
 /* Text and numbers in the language of the page */
 
-const language = document.documentElement.lang;
+import { readAddress } from './address.js';
+
+const { language } = readAddress();
 const numbers = new Intl.NumberFormat(language, { maximumFractionDigits: 2, useGrouping: false });
 const plurals = new Intl.PluralRules(language);
 

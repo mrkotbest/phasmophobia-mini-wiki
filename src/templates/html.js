@@ -13,6 +13,11 @@ export function json(value) {
   return JSON.stringify(value).replaceAll('<', '\\u003c');
 }
 
+/* The section of a tab, only the opened one is seen from the start */
+export function openPanel(name, tab) {
+  return `<section id="p-${name}" role="tabpanel" aria-labelledby="t-${name}"${name === tab ? '' : ' hidden'}>`;
+}
+
 export function link(address, text) {
   return `<a href="${attribute(address)}" target="_blank" rel="noopener">${text}</a>`;
 }
@@ -23,4 +28,9 @@ export function media(file, width) {
   const scale = width ? `/scale-to-width-down/${width}` : '';
 
   return `https://static.wikia.nocookie.net/phasmophobia/images/${path}/revision/latest${scale}?${version}`;
+}
+
+/* A tile and its dossier ask for the same width, so the browser loads the picture once */
+export function picture(photo, name) {
+  return `<img loading="lazy" decoding="async" src="${attribute(media(photo, 320))}" alt="${attribute(name)}">`;
 }

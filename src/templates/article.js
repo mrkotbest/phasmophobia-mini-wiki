@@ -1,12 +1,9 @@
 /* A dossier of a ghost or an item */
 
-import { attribute, join, media } from './html.js';
+import { attribute, join, media, picture } from './html.js';
 
 function photo(facts, name) {
-  if (!facts.photo)
-    return `<figure class="photo"><span>${name[0]}</span></figure>`;
-
-  return `<figure class="photo"><img loading="lazy" src="${attribute(media(facts.photo, 320))}" alt="${attribute(name)}"></figure>`;
+  return `<figure class="photo">${facts.photo ? picture(facts.photo, name) : `<span>${name[0]}</span>`}</figure>`;
 }
 
 function list(tag, lines) {
@@ -39,7 +36,7 @@ function playButton(file, tracks, index) {
   const isNumbered = typeof tracks === 'string';
   const label = isNumbered ? ` aria-label="${attribute(tracks)} ${index + 1}"` : '';
 
-  return `<button class="play"${label} data-src="${attribute(media(file))}">${isNumbered ? index + 1 : tracks[index]}</button>`;
+  return `<button class="play" aria-pressed="false"${label} data-src="${attribute(media(file))}">${isNumbered ? index + 1 : tracks[index]}</button>`;
 }
 
 function sound(files, { title, tracks }) {
@@ -74,9 +71,9 @@ function notes(texts, titles) {
   return Object.entries(texts.notes ?? {}).map(function ([name, text]) { return `<div class="note"><p><strong>${titles[name]}:</strong> ${text}</p></div>`; });
 }
 
-function article(facts, texts, kind, { page, originals }, attributes, summary, body) {
+function article(facts, texts, kind, { page, originals }, summary, body) {
   return join([
-    `<article class="card${kind === 'ghost' ? '' : ' item'}" id="${facts.id}" data-label="${attribute(page.dossier.kinds[kind])}" data-original="${attribute(originals[facts.id].name)}"${attributes}>`,
+    `<article class="card${kind === 'ghost' ? '' : ' item'}" id="${facts.id}" data-label="${attribute(page.dossier.kinds[kind])}" data-original="${attribute(originals[facts.id].name)}">`,
     '<div class="file">',
     photo(facts, texts.name),
     '<div>',
@@ -128,7 +125,7 @@ export function ghostArticle(facts, texts, context) {
     sounds(facts, texts)
   ];
 
-  return article(facts, texts, 'ghost', context, ` data-hunt="${attribute(texts.hunt)}"`, summary, body);
+  return article(facts, texts, 'ghost', context, summary, body);
 }
 
 /* Steps are numbered, tips are not */
@@ -142,7 +139,7 @@ function usage(texts, page) {
 export function itemArticle(facts, texts, context) {
   const { page } = context;
   const summary = [
-    `<p class="purpose"><strong>${page.dossier.purpose}:</strong> <span>${texts.purpose}</span></p>`,
+    `<p><strong>${page.dossier.purpose}:</strong> ${texts.purpose}</p>`,
     texts.price ? `<p><strong>${page.dossier.price}:</strong> ${texts.price}</p>` : ''
   ];
   const body = [
@@ -152,5 +149,5 @@ export function itemArticle(facts, texts, context) {
     texts.table ? table(texts.table) : ''
   ];
 
-  return article(facts, texts, facts.group === 'cursed' ? 'cursed' : 'item', context, '', summary, body);
+  return article(facts, texts, facts.group === 'cursed' ? 'cursed' : 'item', context, summary, body);
 }

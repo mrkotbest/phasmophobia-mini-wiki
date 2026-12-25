@@ -1,8 +1,6 @@
-import { bloodMoonPace, difficulties, timers } from '../../content/hunt.js';
+import { bloodMoonPace, difficulties, paces, timers } from '../../content/hunt.js';
 import { clock } from '../js/clock.js';
-import { attribute, join } from './html.js';
-
-const paces = [50, 75, 100, 125, 150];
+import { attribute, join, openPanel } from './html.js';
 
 function timer({ id, stages }, page, key) {
   const texts = page.timers[id];
@@ -17,7 +15,7 @@ function timer({ id, stages }, page, key) {
     '</ol>',
     '<div class="buttons">',
     `<button class="main start" title="${attribute(page.hunt.key)} ${key}">${page.hunt.start}</button>`,
-    `<button class="plain stop" disabled>${page.hunt.stop}</button>`,
+    `<button class="plain stop" disabled autocomplete="off">${page.hunt.stop}</button>`,
     '</div>',
     '</div>'
   ]);
@@ -48,9 +46,9 @@ function speedTools(page) {
   ]);
 }
 
-export function huntSection({ page }) {
+export function huntSection(ghosts, { page, messages, tab }) {
   return join([
-    '<section id="p-hunt" role="tabpanel" aria-labelledby="t-hunt" hidden>',
+    openPanel('hunt', tab),
     '<div class="tools">',
     `<h2>${page.hunt.timers}</h2>`,
     `<label><input type="checkbox" id="beep" checked> ${page.hunt.beep}</label>`,
@@ -61,18 +59,20 @@ export function huntSection({ page }) {
     speedTools(page),
     '<div class="meter-box">',
     '<div class="pad">',
-    `<button id="tap" title="${attribute(page.hunt.key)} T"><b id="speed"></b><span id="tempo"></span></button>`,
+    `<button id="tap" title="${attribute(page.hunt.key)} T"><b id="speed">${messages.tap}</b><span id="tempo">${messages.tapEveryStep}</span></button>`,
     `<button class="plain" id="tap-reset" disabled>${page.hunt.restart}</button>`,
     '</div>',
     '<div>',
     '<div class="tools">',
-    '<p id="speed-title" aria-live="polite"></p>',
+    `<p id="speed-title" aria-live="polite">${messages.speeds}</p>`,
     `<div class="seg" role="group" aria-label="${attribute(page.hunt.sight)}" id="kind">`,
     `<button data-kind="base" aria-pressed="true">${page.hunt.unseen}</button>`,
     `<button data-kind="chase" aria-pressed="false">${page.hunt.chase}</button>`,
     '</div>',
     '</div>',
-    '<div class="pace" id="speed-ghosts"></div>',
+    '<div class="pace" id="speed-ghosts">',
+    ghosts.map(function ({ facts, texts }) { return `<button data-id="${facts.id}"><b>${texts.name}</b><span></span></button>`; }),
+    '</div>',
     '</div>',
     '</div>',
     '</section>'

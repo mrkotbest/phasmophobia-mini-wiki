@@ -24,7 +24,8 @@ export function createGhostViews(catalog, evidenceFilter) {
   }
 
   function buildEvidence(ghost, other) {
-    return catalog.makeMarks(ghost).flatMap(function (mark) {
+    return all('.ev', ghost.tile).flatMap(function (original) {
+      const mark = original.cloneNode(true);
       mark.classList.toggle('same', other.evidence.some(function (item) { return !item.fake && item.id === mark.dataset.e; }));
 
       return [mark, ' '];

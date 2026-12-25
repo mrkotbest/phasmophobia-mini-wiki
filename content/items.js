@@ -1,5 +1,8 @@
 /* Facts about items, the same in every language; the texts are in the folder of each language */
 
+/* In the order of the page; cursed possessions have a tab of their own */
+export const itemGroups = ['evidence', 'protection', 'search', 'support'];
+
 export const items = [
   { id: 'emf-reader', group: 'evidence', photo: '1/1d/EMF090_T1.png?cb=20230822153119' },
   { id: 'spirit-box', group: 'evidence', photo: 'a/ae/SpiritBox090_T1.png?cb=20230822153548' },

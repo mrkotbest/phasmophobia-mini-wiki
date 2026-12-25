@@ -14,7 +14,7 @@ export const page = {
   language: 'Language',
   search: 'Search…',
   searchLabel: 'Search the mini-wiki',
-  searchHint: 'Press / to jump here',
+  searchHint: 'Press /',
   flashlight: 'Flashlight',
   tabs: { basics: 'Basics', ghosts: 'Ghosts', hunt: 'Hunt', items: 'Items', cursed: 'Cursed' },
   basics: {
@@ -23,7 +23,8 @@ export const page = {
       { title: 'Hunt threshold', text: 'The average team sanity at which the ghost can start hunting. Usually 50%.' },
       { title: 'Hunt speed', text: '1.7 m/s. The ghost gradually speeds up while it can see a player. Under a Blood Moon every ghost is 15% faster.' },
       { title: 'What attracts it', text: 'During a hunt it hears voices within 9 m and senses active electronics in your hands within 7.5 m.' },
-      { title: 'Interference', text: 'Electronics flicker within 10 m of the ghost, and its footsteps are heard within 20 m.' },
+      { title: 'Interference', text: 'During a hunt electronics flicker within 10 m of the ghost, and its footsteps are heard within 20 m.' },
+      { title: 'Voice commands', text: 'Within 5 m of the ghost you can ask it out loud to do something: throw an object, open a door, show itself. The chance is 21% when playing alone and 11% in a team; you can try again after 60 seconds.' },
       { title: 'Time between hunts', text: 'At least 25 seconds.' },
       { title: 'Evidence', text: 'Three per ghost. Nightmare shows two, Insanity shows one.' }
     ]
@@ -35,7 +36,7 @@ export const page = {
     nothing: 'Nothing found. Try something shorter, such as “salt” or “scream”.'
   },
   evidence: { emf: 'EMF 5', dots: 'DOTS', uv: 'UV', freezing: 'Freezing', orb: 'Orb', writing: 'Writing', radio: 'Spirit Box' },
-  views: { title: 'View', cards: 'Cards', table: 'Table', compare: 'Compare' },
+  views: { title: 'View', tiles: 'Cards', table: 'Table', compare: 'Compare' },
   ghosts: {
     evidence: 'Evidence',
     reset: 'Clear evidence',
@@ -100,7 +101,7 @@ export const page = {
   cursed: {
     title: 'Cursed possessions',
     leads: [
-      'Each map has one random possession out of seven; on Insanity there are none by default. They help, but they drain sanity and can trigger a <strong>cursed hunt</strong>. It starts at any sanity, and only an unused tier III crucifix can prevent it.',
+      'Each map has one random possession out of seven; on Insanity there are none by default. They help, but they drain sanity and can trigger a <strong>cursed hunt</strong>. It starts at any sanity and lasts 20 seconds longer than an ordinary one, and so does every hunt after it. Only an unused tier III crucifix can prevent it.',
       '<strong>Before using one:</strong> find a hiding spot and have incense ready.'
     ]
   },
@@ -136,18 +137,16 @@ export const messages = {
   fitting: 'Matching:',
   /* The forms a number asks for in this language */
   ghosts: { one: '{count} ghost', other: '{count} ghosts' },
-  noneFits: 'No ghost matches, check your marks',
+  noneFits: 'No ghost matches. Check your marks',
   comparison: 'Comparison',
   huntSpeed: 'Hunt speed',
   mentionedIn: 'Mention',
-  soundUnsupported: 'Sound unavailable: you are offline or the browser does not support this format.',
+  soundUnsupported: 'Sound unavailable: you are offline, the wiki did not answer or the browser does not support this format.',
   soundFailed: 'The sound could not be played.',
   speeds: 'Ghost speed, m/s',
-  speedsOfAll: 'Ghost speed, m/s. No ghost matches the evidence, so all are shown',
-  speedsOfFitting: 'Ghost speed, m/s. Matching the evidence: {count}',
   speedFits: 'Matching the speed: {found} of {count}',
-  speedOfChase: 'A ghost moves this fast only during a chase or soon after, switch to “Chasing or just chased”',
-  speedFitsNone: 'No ghost matches, try measuring again',
+  speedOfChase: 'A ghost moves this fast only during a chase or soon after: switch to “Chasing or just chased”',
+  speedFitsNone: 'No ghost matches. Try measuring again',
   metresPerSecond: '{speed} m/s',
   tap: 'Tap',
   tapEveryStep: 'on every footstep',

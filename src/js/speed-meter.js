@@ -1,8 +1,8 @@
 import { messages, speeds } from './data.js';
-import { byId, all, make, put, press } from './dom.js';
+import { byId, all, put, press } from './dom.js';
 import { decimal, fill } from './text.js';
 
-export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
+export function createSpeedMeter(catalog, dossier, memory) {
   const difficulty = byId('difficulty');
   const pace = byId('pace');
   const bloodMoon = byId('blood-moon');
@@ -10,28 +10,17 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   const tapsNeeded = 4;
   /* The slowest ghost of a custom game takes almost five seconds for a step */
   const longestPause = 5500;
-  const cells = new Map(catalog.ghosts.map(function (ghost) { return [ghost, makeCell(ghost)]; }));
-  let kind = 'base';
+  const cells = new Map(all('#speed-ghosts button').map(function (cell) { return [catalog.cards.get(cell.dataset.id), cell]; }));
+  /* All of them, whatever the evidence filter shows */
+  const ids = catalog.ghosts.map(function ({ id }) { return id; });
+  let kind;
   let taps = [];
-
-  function makeCell(ghost) {
-    const cell = make('button');
-    cell.append(make('b', '', ghost.name), make('span'));
-    cell.addEventListener('click', function () { dossier.open(ghost.id, candidates().map(function (other) { return other.id; })); });
-    byId('speed-ghosts').append(cell);
-
-    return cell;
-  }
+  let customPace;
 
   function scale() {
     const weather = bloodMoon.checked ? Number(bloodMoon.value) / 100 : 1;
 
     return Number(pace.value) / 100 * weather;
-  }
-
-  /* Contradictory marks fit nobody: the speeds stay readable then */
-  function candidates() {
-    return evidenceFilter.fitting.length ? evidenceFilter.fitting : catalog.ghosts;
   }
 
   function describe(ranges) {
@@ -53,14 +42,11 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   }
 
   function chooseTitle(speed, found) {
-    const count = candidates().length;
-    if (!speed && !evidenceFilter.fitting.length)
-      return messages.speedsOfAll;
     if (!speed)
-      return count < catalog.ghosts.length ? fill(messages.speedsOfFitting, { count }) : messages.speeds;
+      return messages.speeds;
     if (found)
-      return fill(messages.speedFits, { found, count });
-    if (kind === 'base' && candidates().some(function (ghost) { return matches(ghost, 'chase', speed); }))
+      return fill(messages.speedFits, { found, count: catalog.ghosts.length });
+    if (kind === 'base' && catalog.ghosts.some(function (ghost) { return matches(ghost, 'chase', speed); }))
       return messages.speedOfChase;
 
     return messages.speedFitsNone;
@@ -80,11 +66,10 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
     let found = 0;
     for (const [ghost, cell] of cells) {
       const hit = speed > 0 && matches(ghost, kind, speed);
-      cell.hidden = !candidates().includes(ghost);
       cell.classList.toggle('hit', hit);
       cell.classList.toggle('miss', speed > 0 && !hit);
       put(cell.lastElementChild, describe(speeds[ghost.id][kind]));
-      if (hit && !cell.hidden)
+      if (hit)
         found++;
     }
     byId('tap-reset').disabled = !taps.length;
@@ -124,7 +109,7 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   function applyDifficulty() {
     const preset = difficulty.selectedOptions[0].dataset.pace;
     pace.disabled = preset !== undefined;
-    pace.value = preset ?? pace.value;
+    pace.value = preset ?? customPace;
   }
 
   function choose(select, value) {
@@ -133,7 +118,7 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   }
 
   function change() {
-    memory.save('speed', { difficulty: difficulty.value, pace: pace.value, kind });
+    memory.save('speed', { difficulty: difficulty.value, pace: customPace, kind });
     refresh();
   }
 
@@ -147,14 +132,22 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
     applyDifficulty();
     change();
   });
-  pace.addEventListener('change', change);
+  pace.addEventListener('change', function () {
+    customPace = pace.value;
+    change();
+  });
   bloodMoon.addEventListener('change', refresh);
+  for (const [{ id }, cell] of cells) {
+    cell.addEventListener('click', function () { dossier.open(id, ids); });
+  }
 
   const saved = memory.load('speed') ?? {};
   choose(difficulty, saved.difficulty);
   choose(pace, saved.pace);
+  customPace = pace.value;
   applyDifficulty();
   setKind(kinds.find(function (button) { return button.dataset.kind === saved.kind; }) ?? kinds[0]);
+  refresh();
 
-  return { refresh, tap };
+  return { tap };
 }

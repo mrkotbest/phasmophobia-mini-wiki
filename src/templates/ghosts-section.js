@@ -1,11 +1,12 @@
 import { evidence } from '../../content/evidence.js';
 import { ghostArticle } from './article.js';
-import { attribute, join } from './html.js';
+import { attribute, join, openPanel } from './html.js';
+import { ghostRow, tiles } from './tiles.js';
 
 function views(page) {
   return join([
     `<div class="seg views" role="group" aria-label="${attribute(page.views.title)}">`,
-    ['cards', 'table', 'compare'].map(function (name, i) { return `<button data-view="view-${name}" aria-pressed="${i === 0}">${page.views[name]}</button>`; }),
+    ['tiles', 'table', 'compare'].map(function (name, i) { return `<button data-view="view-${name}" aria-pressed="${i === 0}">${page.views[name]}</button>`; }),
     '</div>'
   ]);
 }
@@ -22,7 +23,7 @@ function filter(page) {
   ]);
 }
 
-function table(page) {
+function table(ghosts, page) {
   return join([
     '<div id="view-table" hidden>',
     '<table class="journal">',
@@ -33,7 +34,9 @@ function table(page) {
     `<th scope="col">${page.ghosts.threshold}</th>`,
     '</tr>',
     '</thead>',
-    '<tbody id="ghost-rows"></tbody>',
+    '<tbody>',
+    ghosts.map(function (ghost) { return ghostRow(ghost, page); }),
+    '</tbody>',
     '</table>',
     '</div>'
   ]);
@@ -52,18 +55,18 @@ function comparison(page) {
 }
 
 export function ghostsSection(ghosts, context) {
-  const { page } = context;
+  const { page, tab } = context;
 
   return join([
-    '<section id="p-ghosts" role="tabpanel" aria-labelledby="t-ghosts" hidden>',
+    openPanel('ghosts', tab),
     `<noscript><h2>${page.tabs.ghosts}</h2></noscript>`,
     '<div class="tools">',
     `<h2 id="ghosts-title">${page.ghosts.evidence}</h2>`,
     views(page),
     '</div>',
     filter(page),
-    '<div id="view-cards"></div>',
-    table(page),
+    `<div id="view-tiles">${tiles(ghosts, page)}</div>`,
+    table(ghosts, page),
     comparison(page),
     `<p class="key" id="key">${page.ghosts.key}</p>`,
     ghosts.map(function ({ facts, texts }) { return ghostArticle(facts, texts, context); }),

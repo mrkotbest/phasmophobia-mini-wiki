@@ -14,6 +14,9 @@ export const difficulties = [
   { id: 'custom' }
 ];
 
+/* What a custom game offers */
+export const paces = [50, 75, 100, 125, 150];
+
 /* This weather makes every ghost faster, in percent of its speed */
 export const bloodMoonPace = 115;
 

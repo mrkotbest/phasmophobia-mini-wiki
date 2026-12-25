@@ -1,4 +1,5 @@
 export const site = {
+  game: 'Phasmophobia',
   name: 'Phasmophobia Mini-Wiki',
   address: 'https://mrkotbest.github.io/phasmophobia-mini-wiki/',
   source: 'https://phasmophobia.fandom.com',

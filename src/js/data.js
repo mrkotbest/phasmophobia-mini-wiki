@@ -2,4 +2,4 @@
 
 import { byId } from './dom.js';
 
-export const { messages, timers, speeds } = JSON.parse(byId('data').textContent);
+export const { messages, titles, timers, speeds } = JSON.parse(byId('data').textContent);

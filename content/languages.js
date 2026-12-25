@@ -1,7 +1,7 @@
 import * as en from './en/index.js';
 import * as ru from './ru/index.js';
 
-/* The first language opens at the root of the site, the others in a folder named by their code */
+/* Every language lies in a folder named by its code, the root of the site leads to the first one */
 export const languages = [
   { code: 'ru', name: 'Русский', texts: ru },
   { code: 'en', name: 'English', texts: en }

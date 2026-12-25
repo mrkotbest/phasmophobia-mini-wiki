@@ -1,31 +1,33 @@
+import { itemGroups } from '../../content/items.js';
 import { itemArticle } from './article.js';
-import { join } from './html.js';
+import { join, openPanel } from './html.js';
+import { tiles } from './tiles.js';
 
-const groups = ['evidence', 'protection', 'search', 'support'];
+function dossiers(items, group, context) {
+  const own = items.filter(function ({ facts }) { return facts.group === group; });
 
-function articles(items, group, context) {
-  return items.filter(function ({ facts }) { return facts.group === group; }).map(function ({ facts, texts }) { return itemArticle(facts, texts, context); });
+  return [tiles(own, context.page), own.map(function ({ facts, texts }) { return itemArticle(facts, texts, context); })];
 }
 
 export function itemsSection(items, context) {
-  const { page } = context;
+  const { page, tab } = context;
 
   return join([
-    '<section id="p-items" role="tabpanel" aria-labelledby="t-items" hidden>',
+    openPanel('items', tab),
     `<noscript><h2>${page.tabs.items}</h2></noscript>`,
-    groups.map(function (group) { return [`<h2 class="group">${page.itemGroups[group]}</h2>`, articles(items, group, context)]; }),
+    itemGroups.map(function (group) { return [`<h2 class="group">${page.itemGroups[group]}</h2>`, dossiers(items, group, context)]; }),
     '</section>'
   ]);
 }
 
 export function cursedSection(items, context) {
-  const { page } = context;
+  const { page, tab } = context;
 
   return join([
-    '<section id="p-cursed" role="tabpanel" aria-labelledby="t-cursed" hidden>',
+    openPanel('cursed', tab),
     `<h2>${page.cursed.title}</h2>`,
     page.cursed.leads.map(function (text) { return `<p class="lead">${text}</p>`; }),
-    articles(items, 'cursed', context),
+    dossiers(items, 'cursed', context),
     '</section>'
   ]);
 }

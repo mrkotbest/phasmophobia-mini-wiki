@@ -1,12 +1,16 @@
-/* Catalog: dossiers leave the page, tiles take their place */
+/* Catalog: what every dossier says and what stands for it in the lists */
 
-import { byId, all, make } from './dom.js';
+import { all } from './dom.js';
 import { plain } from './text.js';
 
 export function createCatalog() {
+  const tiles = mapById('main .tile');
+  const rows = mapById('#view-table tbody tr');
   const cards = new Map();
-  const ghosts = [];
-  const columns = all('#view-table th[data-e]').map(function (head) { return head.dataset.e; });
+
+  function mapById(selector) {
+    return new Map(all(selector).map(function (element) { return [element.dataset.id, element]; }));
+  }
 
   function readText(card) {
     const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
@@ -21,114 +25,36 @@ export function createCatalog() {
 
   /* The orb of the Mimic is not its evidence, yet the player sees it and marks it */
   function readEvidence(card) {
-    return all('.stamps li', card).map(function (stamp) {
-      return { id: stamp.dataset.e, name: stamp.textContent, always: stamp.matches('.always'), fake: stamp.matches('.fake') };
-    });
+    return all('.stamps li', card).map(function (stamp) { return { id: stamp.dataset.e, fake: stamp.matches('.fake') }; });
   }
 
   function readCard(card, panel) {
+    const { id } = card;
     const name = card.querySelector('h3').textContent;
-    const purpose = card.querySelector('.purpose span')?.textContent ?? '';
     const text = readText(card);
+    const row = rows.get(id);
 
     return {
-      id: card.id,
+      id,
       card,
       panel,
       name,
+      row,
+      tile: tiles.get(id),
       label: card.dataset.label,
-      image: card.querySelector('.photo img')?.getAttribute('src'),
-      purpose: purpose.charAt(0).toUpperCase() + purpose.slice(1),
       text,
       searchTitle: plain(name + ' ' + card.dataset.original),
       searchText: plain(text),
-      isGhost: panel.id === 'p-ghosts',
-      hunt: card.dataset.hunt ?? '',
+      hunt: row?.lastElementChild.textContent,
       evidence: readEvidence(card)
     };
   }
 
-  function makeMarks(entry) {
-    return entry.evidence.filter(function (item) { return !item.fake; }).map(function (item) {
-      const mark = make('span', 'ev', (item.always ? '★ ' : '') + item.name);
-      mark.dataset.e = item.id;
-
-      return mark;
-    });
-  }
-
-  function makeRow(entry) {
-    const row = make('tr');
-    const name = make('th');
-    const link = make('a', '', entry.name);
-    const marks = makeMarks(entry);
-    link.href = '#' + entry.id;
-    name.scope = 'row';
-    name.append(link);
-    row.dataset.id = entry.id;
-    row.append(name);
-    for (const column of columns) {
-      const cell = make('td');
-      cell.append(...marks.filter(function (mark) { return mark.dataset.e === column; }));
-      row.append(cell);
-    }
-    row.append(make('td', '', entry.hunt));
-
-    return row;
-  }
-
-  function makePicture(entry) {
-    const picture = make('span', 'pic', entry.image ? '' : entry.name[0]);
-    if (!entry.image)
-      return picture;
-
-    const image = make('img');
-    image.loading = 'lazy';
-    image.decoding = 'async';
-    image.alt = '';
-    image.src = entry.image;
-    picture.append(image);
-
-    return picture;
-  }
-
-  function makeTile(entry, excerpt) {
-    const tile = make('button', entry.isGhost ? 'tile' : 'tile thing');
-    const info = make('span');
-    const meta = make('span', 'meta');
-    if (excerpt)
-      meta.append(...excerpt);
-    else if (entry.isGhost)
-      meta.append(...makeMarks(entry).flatMap(function (mark) { return [mark, ' ']; }));
-    else
-      meta.textContent = entry.purpose;
-    info.append(make('b', '', entry.name), meta);
-    tile.append(makePicture(entry), info);
-    tile.dataset.id = entry.id;
-
-    return tile;
-  }
-
   for (const panel of all('[role=tabpanel]')) {
-    let grid = null;
     for (const card of all('.card', panel)) {
-      const entry = readCard(card, panel);
-      if (!card.previousElementSibling?.classList.contains('tiles')) {
-        grid = make('div', 'tiles');
-        card.before(grid);
-      }
-      entry.tile = makeTile(entry);
-      grid.append(entry.tile);
-      card.remove();
-      cards.set(entry.id, entry);
-      if (entry.isGhost) {
-        entry.row = makeRow(entry);
-        byId('ghost-rows').append(entry.row);
-        ghosts.push(entry);
-      }
+      cards.set(card.id, readCard(card, panel));
     }
   }
-  byId('view-cards').append(byId('p-ghosts').querySelector(':scope > .tiles'));
 
-  return { cards, ghosts, makeTile, makeMarks };
+  return { cards, ghosts: [...cards.values()].filter(function ({ row }) { return row; }) };
 }

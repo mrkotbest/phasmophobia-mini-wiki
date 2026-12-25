@@ -1,13 +1,13 @@
 import { messages } from './data.js';
-import { all, make } from './dom.js';
+import { byId, make } from './dom.js';
 
-export function createSounds(catalog) {
+export function createSounds() {
   const audio = new Audio();
   let playing = null;
 
   function stop() {
     audio.pause();
-    playing?.classList.remove('on');
+    playing?.setAttribute('aria-pressed', false);
     playing = null;
   }
 
@@ -16,6 +16,7 @@ export function createSounds(catalog) {
     button.classList.add('bad');
     const box = button.closest('.sound');
     const note = box.querySelector('.sound-error') ?? make('p', 'sound-error');
+    note.role = 'alert';
     note.textContent = error.name === 'NotSupportedError' ? messages.soundUnsupported : messages.soundFailed;
     box.append(note);
   }
@@ -27,7 +28,7 @@ export function createSounds(catalog) {
       return;
 
     playing = button;
-    button.classList.add('on');
+    button.setAttribute('aria-pressed', true);
     button.classList.remove('bad');
     button.closest('.sound').querySelector('.sound-error')?.remove();
     audio.src = button.dataset.src;
@@ -62,11 +63,11 @@ export function createSounds(catalog) {
     reportFailure(playing, audio.error);
     stop();
   });
-  for (const { card } of catalog.cards.values()) {
-    for (const button of all('.play', card)) {
-      button.addEventListener('click', function () { toggle(button); });
-    }
-  }
+  byId('slot').addEventListener('click', function (event) {
+    const button = event.target.closest('.play');
+    if (button)
+      toggle(button);
+  });
 
   return { stop };
 }

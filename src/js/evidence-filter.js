@@ -5,8 +5,7 @@ import { countOf } from './text.js';
 export function createEvidenceFilter(catalog, memory) {
   const nextState = { '': 'yes', yes: 'no', no: '' };
   const marks = all('.filters [data-e]');
-  const listeners = [];
-  let fitting = catalog.ghosts;
+  let fitting = [];
 
   function fits(ghost) {
     return marks.every(function (mark) {
@@ -30,9 +29,6 @@ export function createEvidenceFilter(catalog, memory) {
     else
       byId('count').textContent = messages.noneFits;
     byId('reset').disabled = marks.every(function (mark) { return !mark.dataset.state; });
-    for (const listener of listeners) {
-      listener();
-    }
   }
 
   function save() {
@@ -56,10 +52,9 @@ export function createEvidenceFilter(catalog, memory) {
     save();
     refresh();
   });
+  refresh();
 
   return {
-    refresh,
-    onChange(listener) { listeners.push(listener); },
     get fitting() { return fitting; }
   };
 }
