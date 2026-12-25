@@ -24,7 +24,7 @@ export const page = {
       { title: 'Hunt speed', text: '1.7 m/s. The ghost gradually speeds up while it can see a player. Under a Blood Moon every ghost is 15% faster.' },
       { title: 'What attracts it', text: 'During a hunt it hears voices within 9 m and senses active electronics in your hands within 7.5 m.' },
       { title: 'Interference', text: 'During a hunt electronics flicker within 10 m of the ghost, and its footsteps are heard within 20 m.' },
-      { title: 'Voice commands', text: 'Within 5 m of the ghost you can ask it out loud to do something: throw an object, open a door, show itself. The chance is 21% when playing alone and 11% in a team; you can try again after 60 seconds.' },
+      { title: 'Voice commands', text: 'The ghost hears your microphone. Within 5 m on the same floor you can ask it to show itself, speak or give a sign, throw something, open or close a door, turn something on or off. The chance is 21% when playing alone and 11% in a team. You can try again after 60 seconds.' },
       { title: 'Time between hunts', text: 'At least 25 seconds.' },
       { title: 'Evidence', text: 'Three per ghost. Nightmare shows two, Insanity shows one.' }
     ]
