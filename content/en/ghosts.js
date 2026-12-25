@@ -36,7 +36,7 @@ export const ghosts = {
       { title: 'Hear the scream', tracks: 'Scream' },
       { title: 'For comparison', tracks: ['ordinary ghost groan', 'singing during an event'] }
     ],
-    notes: { survive: 'the target should keep their sanity above 50% or stay outside.' }
+    notes: { survive: 'the target should keep their sanity above 50%. If they go outside with less, it hunts everyone.' }
   },
   'the-twins': {
     name: 'The Twins',
@@ -45,13 +45,13 @@ export const ghosts = {
     speed: '1.5 or 1.9 m/s, up to 2.6 or 3 in a chase',
     traits: [
       'They interact both nearby and far away, sometimes almost at the same time.',
-      'A hunt is either slow (1.5 m/s, from where the ghost stands) or fast (1.9 m/s, after teleporting to its last distant interaction).'
+      'A hunt is either slow (1.5 m/s) or fast (1.9 m/s). Before a fast one it should teleport to its last distant interaction, but because of a bug it currently stays in place.'
     ],
     signs: [
       'Two interactions in different places less than 2 seconds apart.',
       'The speed changes from hunt to hunt.',
       'During a hunt objects fly or doors move far from the ghost.',
-      'A hunt started right next to an intact crucifix.'
+      'A hunt without a cursed possession started right next to an intact crucifix.'
     ],
     notes: { confuse: 'an <a href="#obambo">Obambo</a> has similar speeds but can switch in the middle of a hunt.' }
   },
@@ -61,7 +61,7 @@ export const ghosts = {
     huntDetails: 'at 50%, at 60% when enraged, at 40% when weakened',
     speed: '1.7 m/s, 1.96 enraged, 1.36 weakened; faster in a chase',
     traits: [
-      'Protection angers it: a crucifix, incense or salt makes it enraged.',
+      'Protection angers it: a crucifix, incense or salt makes it enraged, or back to normal if it was weakened.',
       'After hunting while enraged it becomes weakened.'
     ],
     signs: [
@@ -183,7 +183,7 @@ export const ghosts = {
     hunt: '50%',
     huntDetails: 'at 50%',
     traits: ['Incense holds it back for 180 seconds instead of 90. It has no other differences.'],
-    signs: ['Below 50% sanity, use incense near the ghost and time it. A hunt within 3 minutes means it’s not a Spirit.']
+    signs: ['Below 50% sanity, use incense near the ghost and time it. A hunt between minutes 1 and 3 (not from a cursed possession) means it’s not a Spirit. Sooner than that, the incense missed.']
   },
   yokai: {
     name: 'Yokai',
@@ -337,7 +337,7 @@ export const ghosts = {
       'Outside hunts it shows its full form more often. If it reaches you then, you lose 20% sanity instead of 10%.'
     ],
     signs: [
-      'It blinks less than others during a hunt and is visible almost all the time.',
+      'It stays visible longer than others during a hunt: about 60% of the time instead of 30%.',
       'If it flew at you as a hissing ball of mist, it’s not an Oni.'
     ]
   },
@@ -353,7 +353,7 @@ export const ghosts = {
     signs: [
       'Put a firelight right next to a crucifix. If the crucifix burned while the flame is still lit, it’s not an Onryo.',
       'A flame went out less than 20 seconds after you lit it.',
-      'It blew out a third flame and tried to hunt at once.'
+      'It blew out a third flame and soon tried to hunt.'
     ],
     notes: {
       confuse: '<a href="#the-mimic">The Mimic</a> shows the same evidence. Check UV: if present, it’s The Mimic.',
@@ -386,7 +386,7 @@ export const ghosts = {
       'Electronics flicker from 15 m away.'
     ],
     signs: [
-      'Leave one device on near your hiding spot and turn off the rest: its footsteps speed up sharply near the device.'
+      'Leave a lit flashlight near your hiding spot and turn off the rest: its footsteps speed up sharply near it.'
     ],
     notes: { survive: 'turn off your devices. Don’t leave active ones behind you.' }
   },
@@ -397,7 +397,7 @@ export const ghosts = {
     speed: '1 m/s, 3 once it notices a player',
     traits: ['Crawls (1 m/s) until it finds someone, then rushes at them (3 m/s).'],
     signs: ['Very slow footsteps while everyone is hiding, then a sudden dash when it sees a player.'],
-    notes: { survive: 'hide at once, you can’t outrun it. If caught out, use incense or black salt.' }
+    notes: { survive: 'hide at once, you can’t outrun it. If it catches up with you, use incense or black salt.' }
   },
   thaye: {
     name: 'Thaye',
@@ -411,7 +411,7 @@ export const ghosts = {
     ],
     signs: [
       'Wild activity at first, then ever quieter and slower.',
-      'Ouija board: its age goes up if you ask twice.'
+      'Ouija board: ask its age, then again a few minutes later. The number goes up.'
     ],
     notes: { survive: 'find hiding spots first. Stay near it for a while and it will weaken.' }
   },
@@ -427,7 +427,7 @@ export const ghosts = {
     signs: [
       'Very quiet, but gets active once everyone leaves.',
       'Sanity is low and you’re standing in its room, yet there’s no hunt.',
-      'If it started a hunt in the same room as a player, it’s not a Shade.',
+      'If it started a hunt in the same room as a player (not from a cursed possession), it’s not a Shade.',
       'If it sang during a ghost event, it’s not a Shade.'
     ],
     sounds: [

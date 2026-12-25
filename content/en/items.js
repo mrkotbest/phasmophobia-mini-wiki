@@ -160,7 +160,7 @@ export const items = {
       rows: [
         ['I', '7', '3 m', '1'],
         ['II', '34', '4 m', '2'],
-        ['III', '80', '5 m', '2, an unused one can also stop a cursed hunt']
+        ['III', '80', '5 m', '2, an unused one can also prevent a cursed hunt']
       ]
     },
     notes: { careful: 'it won’t stop a hunt that has already started.' }
@@ -244,7 +244,7 @@ export const items = {
     price: '$100, up to 4, from level 3.',
     usage: [
       'Place it in a doorway or on the ghost’s path.',
-      'When triggered, it flashes and lights up green on the map in the truck.'
+      'When triggered, it flashes and lights up green on the map in the truck (tier I only when it is on a wall).'
     ],
     table: {
       head: ['Tier', 'Player level', 'Details'],
@@ -338,7 +338,7 @@ export const items = {
     table: {
       head: ['Tier', 'Player level', 'Range', 'Details'],
       rows: [
-        ['I', '45', '10 m', '—'],
+        ['I', '45', '10 m', 'always crossed within 7 m'],
         ['II', '60', '15 m', 'tilt to show the floor'],
         ['III', '75', '20 m', 'show the floor, work while you walk']
       ]
@@ -365,7 +365,7 @@ export const items = {
     purpose: 'keeps your hands free; each tier is a different device.',
     price: '$60, up to 4, from level 13.',
     tips: [
-      'Pick it up and it goes on your head. It takes no slot. To turn it on, hold the secondary use button for a couple of seconds.'
+      'Pick it up and it goes on your head. It takes no slot. To turn it on, hold the “Special” button (T by default) for a couple of seconds.'
     ],
     table: {
       head: ['Tier', 'Player level', 'What it is'],
@@ -399,12 +399,12 @@ export const items = {
       head: ['Question', 'Cost'],
       rows: [
         ['Where are you? (the room the ghost is in now)', '50% sanity'],
-        ['Where is the bone? Are you close? How many people are in this room? Do you respond to everyone?', '20%'],
+        ['Where is the bone? Are you close? How many people are in this room? Do you speak to everyone?', '20%'],
         ['How old are you? How did you die? What is my sanity?', '5%']
       ]
     },
     notes: {
-      huntStarts: 'you don’t have enough sanity for a question, everyone moves 5 m away from the active board, or someone says “Hide and seek”.'
+      huntStarts: 'you have no more sanity than the question costs, everyone moves 5 m away from the active board, or someone says “Hide and seek”.'
     }
   },
   'haunted-mirror': {
@@ -444,7 +444,7 @@ export const items = {
       { name: 'The Hermit', effect: 'Locks the ghost in its room for 90 s (it can still hunt)' },
       { name: 'The Sun', effect: 'Sanity 100%' },
       { name: 'The Moon', effect: 'Sanity 0%' },
-      { name: 'The High Priestess', effect: 'Revives a dead player' },
+      { name: 'The High Priestess', effect: 'Revives a dead player. If everyone is alive, revives the next one to die' },
       { name: 'The Hanged Man', effect: 'Instant death' }
     ]
   },
@@ -461,7 +461,7 @@ export const items = {
     name: 'Summoning Circle',
     purpose: 'summons the ghost into the circle. Handy for photos and objectives.',
     usage: [
-      'Light 5 candles with an igniter. Cost: 16% sanity per candle, 80% in total.',
+      'Light 5 candles with an igniter. Cost: 16% sanity per candle, 80% in total. Below 16% sanity a candle goes out by itself, and the fifth one starts a hunt at once.',
       'The ghost appears and stands still for 5 seconds: take a photo and run.',
       'A hunt <strong>always</strong> follows. Place an unused tier III crucifix nearby and it won’t start.'
     ]
