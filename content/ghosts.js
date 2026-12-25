@@ -117,7 +117,7 @@ export const ghosts = [
         '2/22/Male_singing_event.mp3?cb=20240308222438'
       ]
     ],
-    speed: { base: [[1.7, 1.7], [2.21, 2.21]], chase: [[1.7, 2.8]] }
+    speed: { base: [[1.7, 1.7], [2.21, 2.21]], chase: [[1.7, 3.65]] }
   },
   {
     id: 'mare',

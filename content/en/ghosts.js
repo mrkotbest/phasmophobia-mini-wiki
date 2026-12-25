@@ -36,7 +36,7 @@ export const ghosts = {
       { title: 'Hear the scream', tracks: 'Scream' },
       { title: 'For comparison', tracks: ['ordinary ghost groan', 'singing during an event'] }
     ],
-    notes: { survive: 'the target should keep their sanity above 50%. If they go outside with less, it hunts everyone.' }
+    notes: { survive: 'the target should keep their sanity above 50%. If they leave the building with less, the Banshee hunts everyone.' }
   },
   'the-twins': {
     name: 'The Twins',
@@ -45,7 +45,7 @@ export const ghosts = {
     speed: '1.5 or 1.9 m/s, up to 2.6 or 3 in a chase',
     traits: [
       'They interact both nearby and far away, sometimes almost at the same time.',
-      'A hunt is either slow (1.5 m/s) or fast (1.9 m/s). Before a fast one it should teleport to its last distant interaction, but because of a bug it currently stays in place.'
+      'A hunt is either slow (1.5 m/s) or fast (1.9 m/s). Before a fast one they should teleport to their last distant interaction, but because of a bug they currently stay in place.'
     ],
     signs: [
       'Two interactions in different places less than 2 seconds apart.',
@@ -59,9 +59,9 @@ export const ghosts = {
     name: 'Gallu',
     hunt: '50% / 60% enraged / 40% weakened',
     huntDetails: 'at 50%, at 60% when enraged, at 40% when weakened',
-    speed: '1.7 m/s, 1.96 enraged, 1.36 weakened; faster in a chase',
+    speed: '1.7 m/s, 1.96 enraged, 1.36 weakened; up to 3.2 in a chase',
     traits: [
-      'Protection angers it: a crucifix, incense or salt makes it enraged, or back to normal if it was weakened.',
+      'Protection angers it: a crucifix, incense or salt enrages it, or returns it to normal if it was weakened.',
       'After hunting while enraged it becomes weakened.'
     ],
     signs: [
@@ -92,14 +92,15 @@ export const ghosts = {
     signs: [
       'Set up a projector and a camera, leave the room and watch the screen.',
       'If you see the silhouette with your own eyes, it’s not a Goryo.',
-      'If the ghost changed rooms, it’s not a Goryo.'
+      'If the ghost changed rooms, it’s not a Goryo.',
+      'You wished for sanity on the Monkey Paw and the ghost didn’t change rooms: only a Goryo stays.'
     ]
   },
   dayan: {
     name: 'Dayan',
     hunt: '50% / 65% if you move nearby / 45% if you stand still nearby',
     huntDetails: 'at 50%. At 65% if a player within 10 m is moving, at 45% if they are standing still',
-    speed: '1.7 m/s; 2.25 near a moving player, 1.2 near a still one',
+    speed: '1.7 m/s, up to 2.8 in a chase; 2.25 near a moving player, 1.2 near a still one',
     traits: [
       'During a hunt it reacts to the nearest player within 10 m: 2.25 m/s if they move, 1.2 m/s if they stand still.',
       'Always female.'
@@ -121,7 +122,7 @@ export const ghosts = {
       'The count resets after a hunt or a burned crucifix.',
       'Doesn’t speed up in a chase.'
     ],
-    signs: ['Touch 15–25 different objects before a hunt: the ghost becomes very slow.'],
+    signs: ['Touch 20–25 different objects before a hunt: the ghost becomes very slow.'],
     notes: { survive: 'touch about 15 objects between hunts. Dead players can help too.' }
   },
   demon: {
@@ -130,7 +131,7 @@ export const ghosts = {
     huntDetails: 'at 70%, occasionally at any sanity',
     traits: [
       'Can start a new hunt just 20 seconds after the last one; other ghosts need 25.',
-      'Incense holds it back for 60 seconds, other ghosts for 90.',
+      'Incense holds it back for 60 seconds instead of 90.',
       'A crucifix works at 1.5 times the range.'
     ],
     signs: [
@@ -143,7 +144,7 @@ export const ghosts = {
     name: 'Deogen',
     hunt: '40%',
     huntDetails: 'at 40%',
-    speed: '3 m/s from afar, 0.4 up close',
+    speed: '3 m/s from afar, 0.4 up close; doesn’t speed up',
     traits: [
       'Always knows where you are during a hunt. Hiding is useless.',
       'Rushes from afar (3 m/s) but almost stops up close (0.4 m/s).',
@@ -162,7 +163,7 @@ export const ghosts = {
     name: 'Jinn',
     hunt: '50%',
     huntDetails: 'at 50%',
-    speed: '1.7 m/s; 2.5 if it sees a player beyond 3 m with the fuse box on',
+    speed: '1.7 m/s, up to 2.8 in a chase; 2.5 if it sees a player beyond 3 m with the fuse box on',
     traits: [
       'With the fuse box on, it runs at 2.5 m/s when it sees a player more than 3 m away.',
       'With the fuse box on, it can drain 25% sanity from a nearby player at once.',
@@ -183,30 +184,30 @@ export const ghosts = {
     hunt: '50%',
     huntDetails: 'at 50%',
     traits: ['Incense holds it back for 180 seconds instead of 90. It has no other differences.'],
-    signs: ['Below 50% sanity, use incense near the ghost and time it. A hunt between minutes 1 and 3 (not from a cursed possession) means it’s not a Spirit. Sooner than that, the incense missed.']
+    signs: ['Below 50% sanity, use incense near the ghost and time it. A hunt 1–3 minutes later (not from a cursed possession) means it’s not a Spirit. Sooner than that, the incense missed.']
   },
   yokai: {
     name: 'Yokai',
-    hunt: '50% / 80% when talking nearby',
+    hunt: '50% / 80% when talking in its room',
     huntDetails: 'at 50%, at 80% if someone talks in its room',
     traits: [
-      'Talking nearby angers it and raises its activity.',
+      'Talking in its room angers it and raises its activity.',
       'During a hunt it hears voices and electronics only within 2.5 m.'
     ],
     signs: [
-      'An early hunt while people were talking nearby.',
+      'An early hunt while people were talking in its room.',
       'During a hunt, talk or turn on a device a few metres away, out of its sight: it will walk past.'
     ],
-    notes: { survive: 'stay quiet near the ghost room.' }
+    notes: { survive: 'stay quiet in the ghost room.' }
   },
   kormos: {
     name: 'Kormos',
-    hunt: '50% / 70% when running nearby',
+    hunt: '50% / 70% when running in its room',
     huntDetails: 'at 50%, at 70% if someone runs in its room',
-    speed: '1.7 m/s, 2.2 towards a sound',
+    speed: '1.7 m/s, 2.2 towards a sound; up to 3.65 in a chase',
     traits: [
       'Almost blind: it sees only moving players within 5 m.',
-      'Hears footsteps: running within 30 m, walking within 15 m, crouching within 10 m. It can’t hear other floors.',
+      'Hears footsteps: running within 30 m, walking within 15 m, crouch-walking within 10 m. It can’t hear other floors.',
       'Moves 1.3 times faster towards a sound.',
       'Its only ghost events are standing and singing.'
     ],
@@ -230,7 +231,7 @@ export const ghosts = {
       'Never turns lights on, but often turns them off and breaks bulbs.',
       'Tends to leave lit rooms.'
     ],
-    signs: ['A light goes out the very second you turn it on.', 'If the ghost turned a light on, it’s not a Mare.'],
+    signs: ['A light repeatedly goes out the very second you turn it on.', 'If the ghost turned a light on, it’s not a Mare.'],
     notes: { survive: 'keep the lights on in its room.' }
   },
   'the-mimic': {
@@ -281,7 +282,7 @@ export const ghosts = {
       'Sanity drains quickly after a spirit box response.'
     ],
     notes: {
-      survive: 'take sanity medication, it lifts the curse. Put the spirit box away after the first response.'
+      survive: 'take sanity medication: it lifts the curse. Put the spirit box away after the first response.'
     }
   },
   myling: {
@@ -290,11 +291,11 @@ export const ghosts = {
     huntDetails: 'at 50%',
     traits: [
       'During a hunt its footsteps and voice are heard only within 12 m instead of 20.',
-      'Outside hunts it makes sounds in the parabolic microphone and sound recorder more often.'
+      'Outside hunts it is heard in the parabolic microphone and sound recorder more often than others.'
     ],
     signs: [
       'Drop a lit flashlight near your hiding spot: it’s already flickering, but you can hardly hear footsteps.',
-      'Two sounds in the recorder less than 80 seconds apart.'
+      'Two sounds in the recorder less than 80 seconds apart, without a voice command in between.'
     ]
   },
   obake: {
@@ -309,7 +310,7 @@ export const ghosts = {
     ],
     signs: [
       'A special print: six fingers instead of five, or two on a light switch instead of one.',
-      'Its model flashed into another one during a hunt. A camera makes this easier to spot: a label appears on the screen.',
+      'Its model briefly changed during a hunt. A camera makes this easier to spot: a label appears on the screen.',
       'It left a print on one door but not on another.'
     ]
   },
@@ -317,7 +318,7 @@ export const ghosts = {
     name: 'Obambo',
     hunt: '10% calm / 65% aggressive',
     huntDetails: 'at 10% in the calm phase, at 65% in the aggressive one',
-    speed: '1.45 m/s calm, 1.96 aggressive; faster in a chase',
+    speed: '1.45 m/s calm, 1.96 aggressive; up to 3.2 in a chase',
     traits: [
       'Starts calm, changes phase a minute after you enter, then every 2 minutes.',
       'Calm: 1.45 m/s. Aggressive: 1.96 m/s and interacts often.',
@@ -371,8 +372,9 @@ export const ghosts = {
       'Powerless in an empty room.'
     ],
     signs: [
-      'Make a few piles of objects in the room: several will fly at once.',
-      'Objects fly while the lights are on.'
+      'Make piles of objects around the room: several objects will fly at once.',
+      'Objects fly while the lights are on.',
+      'It threw two objects at once after a voice command. This is very rare, but it’s definitely a Poltergeist.'
     ],
     notes: { survive: 'clear the objects out of the room.' }
   },
@@ -380,7 +382,7 @@ export const ghosts = {
     name: 'Raiju',
     hunt: '50% / 65% near electronics',
     huntDetails: 'at 50%, at 65% near active electronics',
-    speed: '1.7 m/s, 2.5 near active electronics',
+    speed: '1.7 m/s, 2.5 near active electronics; up to 2.8 in a chase',
     traits: [
       'Runs at 2.5 m/s near active electronics. Range: 6 m on small maps, 8 m on medium, 10 m on large.',
       'Electronics flicker from 15 m away.'
@@ -394,10 +396,10 @@ export const ghosts = {
     name: 'Revenant',
     hunt: '50%',
     huntDetails: 'at 50%',
-    speed: '1 m/s, 3 once it notices a player',
+    speed: '1 m/s, 3 once it notices a player; doesn’t speed up',
     traits: ['Crawls (1 m/s) until it finds someone, then rushes at them (3 m/s).'],
     signs: ['Very slow footsteps while everyone is hiding, then a sudden dash when it sees a player.'],
-    notes: { survive: 'hide at once, you can’t outrun it. If it catches up with you, use incense or black salt.' }
+    notes: { survive: 'hide at once: you can’t outrun it. If it catches up with you, use incense or black salt.' }
   },
   thaye: {
     name: 'Thaye',
@@ -405,7 +407,7 @@ export const ghosts = {
     huntDetails: 'at 75% when young, 6% lower each time it ages, down to 15%',
     speed: '2.75 to 1 m/s as it ages; doesn’t speed up',
     traits: [
-      'Young: 2.75 m/s and very active. Old: 1 m/s and almost silent.',
+      'Young: 2.75 m/s and very active. Old: 1 m/s and hardly active.',
       'Ages every 1–2 minutes while players are nearby.',
       'Doesn’t speed up in a chase.'
     ],
@@ -420,7 +422,7 @@ export const ghosts = {
     hunt: '35%',
     huntDetails: 'at 35%',
     traits: [
-      'While a player is in its room, it doesn’t interact or start a hunt.',
+      'While a player is in its room, it doesn’t start a hunt or interact, except on a voice command.',
       'Hardly ever causes ghost events at high sanity.',
       'Appears more often as a black silhouette or a ball of mist.'
     ],
@@ -433,7 +435,7 @@ export const ghosts = {
     sounds: [
       { title: 'Hear the singing', tracks: ['female', 'male'] }
     ],
-    notes: { survive: 'to gather evidence, set up your equipment and leave the room.' }
+    notes: { important: 'to gather evidence, set up your equipment and leave the room.' }
   },
   phantom: {
     name: 'Phantom',
@@ -442,14 +444,14 @@ export const ghosts = {
     traits: [
       'Almost invisible during a hunt: it vanishes for 1–2 seconds at a time.',
       'Sanity drains quickly near it during a ghost event or a hunt.',
-      'Outside hunts it walks to a random player (no teleport) and leaves EMF 2 at head height.',
+      'Outside hunts it walks to a random player (no teleport) and leaves EMF 2 next to them at head height.',
       'Disappears when photographed.'
     ],
     signs: [
       'Photograph it in DOTS or during a ghost event: it vanishes and isn’t in the photo.',
       'It blinks into view very rarely during a hunt.'
     ],
-    notes: { survive: 'don’t loop it, go by its footsteps. Use incense a little earlier than usual.' }
+    notes: { survive: 'don’t lead it in circles; go by its footsteps. Use incense a little earlier than usual.' }
   },
   hantu: {
     name: 'Hantu',
@@ -477,13 +479,14 @@ export const ghosts = {
     huntDetails: 'at 50%',
     traits: [
       'Slams a door and drains 15% sanity from everyone within 7.5 m.',
-      'Only opens or closes doors fully.',
+      'Outside hunts, it only opens or closes doors fully.',
       'After incense it stays in its room for 90 seconds.'
     ],
     signs: [
       'A door slammed shut outside a hunt.',
       'You can’t stop a moving door by hand.',
-      'If a door moved only halfway, it’s not a Yurei.'
+      'It closed a door during a hunt with no players near that door.',
+      'If a door moved only partway outside a hunt, it’s not a Yurei (tent doors don’t count).'
     ],
     notes: { survive: 'keep the doors in its room closed: it can only slam an open one.' }
   }

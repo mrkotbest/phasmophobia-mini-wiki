@@ -6,7 +6,7 @@ export const items = {
     usage: [
       'Turn it on and hold it where the ghost interacted. The trace lasts 20 seconds.',
       'Check the level: 2 — interaction, 3 — throw, 4 — ghost event, 5 — <strong>evidence</strong>.',
-      'Each interaction has a 33% chance of showing level 5, so check several times.'
+      'If the ghost has this evidence, each interaction has a 33% chance of showing level 5. Check several times.'
     ],
     table: {
       head: ['Tier', 'Player level', 'Range', 'Details'],
@@ -25,7 +25,7 @@ export const items = {
     usage: [
       'Enter the ghost room and turn off the light.',
       'Turn the device on and ask: “Where are you?”, “How old are you?”, “Are you friendly?”. You can pick a question from the menu instead of speaking.',
-      'A ghost icon or a white light is a response, <strong>evidence</strong>. A cross or a red light means no response.',
+      'A ghost icon or a white light means a response: <strong>evidence</strong>. A cross or a red light means no response.',
       'No answer? Try another spot or stay in the room alone: some ghosts respond only to a lone player.'
     ],
     table: {
@@ -35,7 +35,8 @@ export const items = {
         ['II', '23', '4 m', '70%'],
         ['III', '46', '5 m', '80%']
       ]
-    }
+    },
+    notes: { careful: 'a response from a <a href="#moroi">Moroi</a> curses you.' }
   },
   'ghost-writing-book': {
     name: 'Ghost Writing Book',
@@ -79,7 +80,7 @@ export const items = {
     price: '$35, up to 2, included in the starter kit.',
     usage: [
       'Shine it on a door, light switch or window right after the ghost touches it. A print lasts 2 minutes, 1 on Insanity.',
-      'If no doors are being touched, pour salt and shine it on the floor once the ghost steps in it.',
+      'If the ghost isn’t touching any doors, pour salt and shine the light on the floor once the ghost steps in it.',
       'Keep the beam on a print and it will glow on its own for up to 5 seconds, enough for a photo.'
     ],
     table: {
@@ -163,23 +164,26 @@ export const items = {
         ['III', '80', '5 m', '2, an unused one can also prevent a cursed hunt']
       ]
     },
-    notes: { careful: 'it won’t stop a hunt that has already started.' }
+    notes: {
+      careful: 'it won’t stop a hunt that has already started.',
+      exceptions: 'it works at 1.5 times the range on a <a href="#demon">Demon</a>, 2 m less on an enraged <a href="#gallu">Gallu</a> and 1 m more on a weakened one.'
+    }
   },
   incense: {
     name: 'Incense',
     purpose: 'saves you in a hunt and delays the next one.',
-    price: '$15, up to 4, from level 14. Needs an igniter.',
+    price: '$15, up to 4, from level 14, consumable (except tier III). Needs an igniter.',
     tips: [
-      '<strong>During a hunt:</strong> light it when the ghost is close. For 5 seconds it can’t see or kill you: get away and hide. A second incense blinds it again. This also delays the next hunt.',
+      '<strong>During a hunt:</strong> light it when the ghost is close. For 5 seconds it can’t see or kill you: get away and hide. This also delays the next hunt. A second incense blinds it again.',
       '<strong>Outside a hunt:</strong> light it near the ghost and it can’t hunt for 90 seconds. Using another before that time is up does nothing.',
-      'The duration is the same for every tier, only the range grows.'
+      'The duration is the same for every tier.'
     ],
     table: {
       head: ['Tier', 'Player level', 'Range', 'During a hunt'],
       rows: [
         ['I', '14', '3 m', 'blinds'],
         ['II', '37', '4 m', 'blinds and halves the speed'],
-        ['III', '80', '5 m', 'blinds and stops the ghost, isn’t used up permanently']
+        ['III', '80', '5 m', 'blinds and stops the ghost']
       ]
     },
     notes: {
@@ -191,7 +195,7 @@ export const items = {
     purpose: 'restores sanity.',
     price: '$20, up to 4, from level 14, consumable.',
     tips: [
-      'Take it when your sanity is below 95%.',
+      'You can take it only when your sanity is below 95%.',
       'Restores: Amateur 40%, Intermediate 35%, Professional 30%, Nightmare 25%, Insanity 20%.',
       'Lifts the curse of a <a href="#moroi">Moroi</a>.'
     ],
@@ -261,7 +265,7 @@ export const items = {
     price: '$80, up to 4, from level 10.',
     usage: [
       'Place it between several rooms.',
-      'Watch the monitor and the map in the truck. You can change the range there too.'
+      'Watch the monitor and the map in the truck: the icon on the map shows what kind of sound it is. You can change the range there too.'
     ],
     table: {
       head: ['Tier', 'Player level', 'Range'],
@@ -297,7 +301,8 @@ export const items = {
     usage: [
       'Turn it on and go where the meter rises.',
       'When the meter is full, hold the use button.',
-      'Record different sounds: a repeat gives only 20% of the reward.'
+      'Record different sounds: a repeat gives only 20% of the reward.',
+      'A scream means a <a href="#banshee">Banshee</a>.'
     ],
     table: {
       head: ['Tier', 'Player level', 'Hears', 'Records'],
@@ -414,7 +419,7 @@ export const items = {
       'Look into it for a couple of seconds, remember the room and lower it.',
       'Cost: 7.5% sanity per second, but at least 20% per use.'
     ],
-    notes: { huntStarts: 'your sanity drops to 0% or was below 20% when you started.' }
+    notes: { huntStarts: 'your sanity drops to 0% or was below 20% when you looked into the mirror.' }
   },
   'music-box': {
     name: 'Music Box',
@@ -452,7 +457,7 @@ export const items = {
     name: 'Voodoo Doll',
     purpose: 'forces the ghost to interact. Handy for EMF 5 and fingerprints.',
     usage: [
-      'Press: one of 10 pins goes in at random. Cost: 5% sanity.',
+      'Press: one of 10 pins goes in at random. Cost: 5% sanity per pin.',
       'Check EMF and UV near the ghost.'
     ],
     notes: { huntStarts: 'you hit the heart pin (−10% sanity) or your sanity is already 0%.' }
@@ -475,10 +480,10 @@ export const items = {
         ['To see the ghost', 'the ghost appears', 'a hunt in 5 s and your vision darkens'],
         ['Activity', 'twice the activity for 2 min', 'the fuse box is broken for good, the exit is locked for 2 min'],
         ['To trap the ghost', 'locked in its room for a minute', 'the doors of your room lock too, then a hunt'],
-        ['Sanity', 'everyone’s sanity becomes 50%', 'sanity drains 1.5 times faster, the ghost changes its room'],
+        ['Sanity', 'everyone’s sanity becomes 50%', 'sanity drains 1.5 times faster, the ghost (except a <a href="#goryo">Goryo</a>) changes its room'],
         ['To be safe', 'opens the nearest hiding spot', 'the lights shatter, the ghost hears you from any distance'],
         ['To leave', 'opens the exit even during a hunt', 'you’re slow and can barely see for 5 s'],
-        ['To revive a friend', 'brings a dead player back', '50% chance that you die instead'],
+        ['To revive a friend', 'brings a dead player back', '50% chance that you die yourself'],
         ['Knowledge', 'removes one wrong piece of evidence from the journal', 'a hunt nearby, poor sight and hearing until the end'],
         ['Weather', 'changes the weather', '−25% sanity, everyone is briefly blinded'],
         ['Anything', 'a random wish except knowledge and weather', 'the price of that wish']
