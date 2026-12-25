@@ -13,6 +13,11 @@ body:
     attributes:
       label: What did you expect?
   - type: input
+    id: address
+    attributes:
+      label: Address of the page
+      placeholder: https://mrkotbest.github.io/phasmophobia-mini-wiki/en/ghosts/#demon
+  - type: input
     id: browser
     attributes:
       label: Device and browser
