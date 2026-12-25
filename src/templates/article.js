@@ -75,11 +75,8 @@ function notes(texts, titles) {
 }
 
 function article(facts, texts, kind, { page, originals }, attributes, summary, body) {
-  const original = originals[facts.id].name;
-  const isTranslated = original !== texts.name;
-
   return join([
-    `<article class="card${kind === 'ghost' ? '' : ' item'}" id="${facts.id}" data-label="${attribute(isTranslated ? original : page.dossier.kinds[kind])}"${isTranslated ? ` data-original="${attribute(original)}"` : ''}${attributes}>`,
+    `<article class="card${kind === 'ghost' ? '' : ' item'}" id="${facts.id}" data-label="${attribute(page.dossier.kinds[kind])}" data-original="${attribute(originals[facts.id].name)}"${attributes}>`,
     '<div class="file">',
     photo(facts, texts.name),
     '<div>',

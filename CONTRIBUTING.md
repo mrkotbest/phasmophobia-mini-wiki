@@ -36,7 +36,7 @@ Without a `photo` the first letter of the name is shown. `tracks` in the texts i
 2. In `interface.js`, list the plural forms of `messages.ghosts` that the language needs: `one`, `few`, `many`, `other`.
 3. Import it in `content/languages.js` and add it to the end of the list: the first language opens at the root of the site.
 
-The page, its address (`/de/`), the switch in the header, the order of ghosts and the number format follow from that.
+The page, its address (`/de/`), the language menu in the header, the order of ghosts and the number format follow from that.
 
 ## Code style
 

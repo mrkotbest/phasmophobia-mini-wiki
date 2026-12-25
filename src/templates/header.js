@@ -1,10 +1,21 @@
 import { attribute, join } from './html.js';
 import { icons } from './icons.js';
 
-function languageLinks({ language, root, versions }) {
-  return versions.filter(function ({ code }) { return code !== language.code; }).map(function ({ code, name, folder }) {
-    return `<a href="${root + folder}" hreflang="${code}" lang="${code}" title="${attribute(name)}">${code.toUpperCase()}</a>`;
-  });
+function languageMenu({ page, language, root, versions }) {
+  const label = language.code.toUpperCase();
+
+  return join([
+    '<details id="languages">',
+    `<summary aria-label="${attribute(page.language)}: ${label}, ${attribute(language.name)}" title="${attribute(page.language)}">${label}</summary>`,
+    '<ul>',
+    versions.map(function ({ code, name, folder }) {
+      const target = code === language.code ? 'aria-current="page"' : `href="${root + folder}" hreflang="${code}"`;
+
+      return `<li><a ${target} lang="${code}">${name}</a></li>`;
+    }),
+    '</ul>',
+    '</details>'
+  ]);
 }
 
 export function header(context) {
@@ -24,9 +35,7 @@ export function header(context) {
     '</div>',
     `<input class="search" id="search" type="search" placeholder="${attribute(page.search)}" aria-label="${attribute(page.searchLabel)}" title="${attribute(page.searchHint)}" autocomplete="off">`,
     `<button class="icon-button" id="darken" aria-pressed="false" aria-label="${attribute(page.flashlight)}" title="${attribute(page.flashlight)}">${icons.flashlight}</button>`,
-    `<nav class="languages" aria-label="${attribute(page.language)}">`,
-    languageLinks(context),
-    '</nav>',
+    languageMenu(context),
     '</div>',
     '</header>'
   ]);

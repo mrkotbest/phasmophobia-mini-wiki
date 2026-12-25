@@ -28,7 +28,6 @@ export function createCatalog() {
 
   function readCard(card, panel) {
     const name = card.querySelector('h3').textContent;
-    const original = card.dataset.original ?? '';
     const purpose = card.querySelector('.purpose span')?.textContent ?? '';
     const text = readText(card);
 
@@ -37,12 +36,11 @@ export function createCatalog() {
       card,
       panel,
       name,
-      original,
       label: card.dataset.label,
       image: card.querySelector('.photo img')?.getAttribute('src'),
       purpose: purpose.charAt(0).toUpperCase() + purpose.slice(1),
       text,
-      searchTitle: plain(name + ' ' + original),
+      searchTitle: plain(name + ' ' + card.dataset.original),
       searchText: plain(text),
       isGhost: panel.id === 'p-ghosts',
       hunt: card.dataset.hunt ?? '',
@@ -104,10 +102,7 @@ export function createCatalog() {
       meta.append(...makeMarks(entry).flatMap(function (mark) { return [mark, ' ']; }));
     else
       meta.textContent = entry.purpose;
-    info.append(make('b', '', entry.name));
-    if (entry.original)
-      info.append(make('small', '', entry.original));
-    info.append(meta);
+    info.append(make('b', '', entry.name), meta);
     tile.append(makePicture(entry), info);
     tile.dataset.id = entry.id;
 

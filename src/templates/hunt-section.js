@@ -1,10 +1,10 @@
-import { difficulties, timers } from '../../content/hunt.js';
+import { bloodMoonPace, difficulties, timers } from '../../content/hunt.js';
 import { clock } from '../js/clock.js';
 import { attribute, join } from './html.js';
 
 const paces = [50, 75, 100, 125, 150];
 
-function timer({ id, stages }, page) {
+function timer({ id, stages }, page, key) {
   const texts = page.timers[id];
 
   return join([
@@ -16,7 +16,7 @@ function timer({ id, stages }, page) {
     stages.map(function (second, i) { return `<li><span>${clock(second)}</span><span>${texts.stages[i]}</span></li>`; }),
     '</ol>',
     '<div class="buttons">',
-    `<button class="main start">${page.hunt.start}</button>`,
+    `<button class="main start" title="${attribute(page.hunt.key)} ${key}">${page.hunt.start}</button>`,
     `<button class="plain stop" disabled>${page.hunt.stop}</button>`,
     '</div>',
     '</div>'
@@ -43,10 +43,7 @@ function speedTools(page) {
     paces.map(function (pace) { return `<option value="${pace}"${pace === 100 ? ' selected' : ''}>${pace}%</option>`; }),
     '</select>',
     '</label>',
-    `<div class="seg" role="group" aria-label="${attribute(page.hunt.sight)}" id="kind">`,
-    `<button data-kind="base" aria-pressed="true">${page.hunt.unseen}</button>`,
-    `<button data-kind="chase" aria-pressed="false">${page.hunt.chase}</button>`,
-    '</div>',
+    `<label><input type="checkbox" id="blood-moon" value="${bloodMoonPace}" autocomplete="off"> ${page.hunt.bloodMoon}</label>`,
     '</div>'
   ]);
 }
@@ -59,16 +56,22 @@ export function huntSection({ page }) {
     `<label><input type="checkbox" id="beep" checked> ${page.hunt.beep}</label>`,
     '</div>',
     '<div class="timers">',
-    timers.map(function (facts) { return timer(facts, page); }),
+    timers.map(function (facts, i) { return timer(facts, page, i + 1); }),
     '</div>',
     speedTools(page),
     '<div class="meter-box">',
     '<div class="pad">',
-    `<button id="tap" title="${attribute(page.hunt.tapHint)}"><b id="speed"></b><span id="tempo"></span></button>`,
+    `<button id="tap" title="${attribute(page.hunt.key)} T"><b id="speed"></b><span id="tempo"></span></button>`,
     `<button class="plain" id="tap-reset" disabled>${page.hunt.restart}</button>`,
     '</div>',
     '<div>',
+    '<div class="tools">',
     '<p id="speed-title" aria-live="polite"></p>',
+    `<div class="seg" role="group" aria-label="${attribute(page.hunt.sight)}" id="kind">`,
+    `<button data-kind="base" aria-pressed="true">${page.hunt.unseen}</button>`,
+    `<button data-kind="chase" aria-pressed="false">${page.hunt.chase}</button>`,
+    '</div>',
+    '</div>',
     '<div class="pace" id="speed-ghosts"></div>',
     '</div>',
     '</div>',

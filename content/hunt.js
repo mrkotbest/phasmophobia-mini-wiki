@@ -14,6 +14,9 @@ export const difficulties = [
   { id: 'custom' }
 ];
 
+/* This weather makes every ghost faster, in percent of its speed */
+export const bloodMoonPace = 115;
+
 /* Stages: the seconds at which more ghosts become able to act.
    Incense lit on a hunt also delays the next one, so its timer starts the first one too */
 export const timers = [

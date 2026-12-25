@@ -7,5 +7,5 @@ export const languages = [
   { code: 'en', name: 'English', texts: en }
 ];
 
-/* Names as the game itself writes them, shown next to the translated ones */
+/* The search finds an entry by its name in this language too */
 export const gameLanguage = 'en';

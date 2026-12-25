@@ -5,6 +5,7 @@ import { decimal, fill } from './text.js';
 export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   const difficulty = byId('difficulty');
   const pace = byId('pace');
+  const bloodMoon = byId('blood-moon');
   const kinds = all('#kind button');
   const tapsNeeded = 4;
   /* The slowest ghost of a custom game takes almost five seconds for a step */
@@ -23,7 +24,9 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
   }
 
   function scale() {
-    return Number(pace.value) / 100;
+    const weather = bloodMoon.checked ? Number(bloodMoon.value) / 100 : 1;
+
+    return Number(pace.value) / 100 * weather;
   }
 
   /* Contradictory marks fit nobody: the speeds stay readable then */
@@ -145,6 +148,7 @@ export function createSpeedMeter(catalog, evidenceFilter, dossier, memory) {
     change();
   });
   pace.addEventListener('change', change);
+  bloodMoon.addEventListener('change', refresh);
 
   const saved = memory.load('speed') ?? {};
   choose(difficulty, saved.difficulty);

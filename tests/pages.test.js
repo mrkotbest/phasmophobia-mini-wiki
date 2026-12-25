@@ -57,10 +57,21 @@ for (const { code, path, html } of pages) {
     assert.deepEqual(findAll(scripts, /messages\.(\w+)/g).filter(function (name) { return !(name in data.messages); }), []);
   });
 
-  /* The switch names the other languages in their own words */
+  test(path + ': the menu leads to every other language and marks its own', function () {
+    const [menu] = html.match(/<details id="languages">[\s\S]*?<\/details>/);
+    const targets = findAll(menu, /\shref="([^"]+)"/g).map(function (address) { return new URL(address + 'index.html', new URL(path, source)).href.slice(source.href.length); });
+    assert.deepEqual(targets, paths.filter(function (other) { return other !== path; }));
+    assert.deepEqual(findAll(menu, /aria-current="page" lang="([^"]+)"/g), [code]);
+  });
+
+  test(path + ': every dossier carries the name the search knows it by', function () {
+    assert.equal(findAll(html, /\sdata-original="([^"]+)"/g).length, ghosts.length + items.length);
+  });
+
+  /* The menu names every language in its own words */
   if (new Intl.Locale(code).maximize().script !== 'Cyrl') {
     test(path + ': no Cyrillic in a language that does not use it', function () {
-      assert.doesNotMatch(html.replace(/<nav class="languages"[\s\S]*?<\/nav>/, ''), /\p{Script=Cyrillic}/u);
+      assert.doesNotMatch(html.replace(/(<details id="languages">[\s\S]*?)<ul>[\s\S]*?<\/ul>/, '$1'), /\p{Script=Cyrillic}/u);
     });
   }
 }

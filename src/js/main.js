@@ -11,6 +11,7 @@ import { createTimers } from './timers.js';
 import { createSpeedMeter } from './speed-meter.js';
 import { createFlashlight } from './flashlight.js';
 import { createMascot } from './mascot.js';
+import { createLanguages } from './languages.js';
 
 const memory = createMemory();
 const catalog = createCatalog();
@@ -24,6 +25,7 @@ createSearch(catalog, pages, dossier);
 createGhostViews(catalog, evidenceFilter);
 createFlashlight(dossier);
 createMascot();
+createLanguages();
 
 document.addEventListener('keydown', function (event) {
   if (event.repeat || hasModifier(event) || event.target.matches('input[type=search]'))

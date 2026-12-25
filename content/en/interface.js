@@ -12,7 +12,7 @@ export const page = {
   toHome: 'Go to the home page',
   sections: 'Sections',
   language: 'Language',
-  search: 'Search',
+  search: 'Search…',
   searchLabel: 'Search the mini-wiki',
   searchHint: 'Press / to jump here',
   flashlight: 'Flashlight',
@@ -21,7 +21,7 @@ export const page = {
     lead: 'This is an ordinary ghost. Each ghost’s entry lists only what sets it apart.',
     rules: [
       { title: 'Hunt threshold', text: 'The average team sanity at which the ghost can start hunting. Usually 50%.' },
-      { title: 'Hunt speed', text: '1.7 m/s. The ghost gradually speeds up while it can see a player.' },
+      { title: 'Hunt speed', text: '1.7 m/s. The ghost gradually speeds up while it can see a player. Under a Blood Moon every ghost is 15% faster.' },
       { title: 'What attracts it', text: 'During a hunt it hears voices within 9 m and senses active electronics in your hands within 7.5 m.' },
       { title: 'Interference', text: 'Electronics flicker within 10 m of the ghost, and its footsteps are heard within 20 m.' },
       { title: 'Time between hunts', text: 'At least 25 seconds.' },
@@ -65,9 +65,10 @@ export const page = {
     },
     pace: 'Ghost speed',
     sight: 'Whether the ghost can see a player',
-    unseen: 'Can’t see you',
-    chase: 'Chasing',
-    tapHint: 'Press T',
+    unseen: 'Hasn’t seen you yet',
+    chase: 'Chasing or just chased',
+    bloodMoon: 'Blood Moon, +15%',
+    key: 'Press',
     restart: 'Start over'
   },
   timers: {
@@ -99,7 +100,7 @@ export const page = {
   cursed: {
     title: 'Cursed possessions',
     leads: [
-      'Each map has one random possession out of seven; on Insanity there are none by default. They help, but they drain sanity and can trigger a <strong>cursed hunt</strong>. It starts at any sanity, and only an unused tier III crucifix can stop it.',
+      'Each map has one random possession out of seven; on Insanity there are none by default. They help, but they drain sanity and can trigger a <strong>cursed hunt</strong>. It starts at any sanity, and only an unused tier III crucifix can prevent it.',
       '<strong>Before using one:</strong> find a hiding spot and have incense ready.'
     ]
   },
@@ -145,7 +146,7 @@ export const messages = {
   speedsOfAll: 'Ghost speed, m/s. No ghost matches the evidence, so all are shown',
   speedsOfFitting: 'Ghost speed, m/s. Matching the evidence: {count}',
   speedFits: 'Matching the speed: {found} of {count}',
-  speedOfChase: 'Only a chasing ghost moves this fast, switch to “Chasing”',
+  speedOfChase: 'A ghost moves this fast only during a chase or soon after, switch to “Chasing or just chased”',
   speedFitsNone: 'No ghost matches, try measuring again',
   metresPerSecond: '{speed} m/s',
   tap: 'Tap',
