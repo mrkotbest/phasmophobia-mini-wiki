@@ -84,8 +84,8 @@ export function createTimers(pages, memory) {
     setRunning(timer, Date.now());
     update(timer);
 
-    /* While nobody can hunt, a second incense does not extend the delay */
-    if (timer.startsFirst && timers[0].stage !== 0)
+    /* While an earlier incense still holds ordinary ghosts, a second one does not extend the delay */
+    if (timer.startsFirst && ![0, 1].includes(timers[0].stage))
       start(timers[0]);
   }
 
